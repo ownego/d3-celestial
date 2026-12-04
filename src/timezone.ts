@@ -1,3 +1,5 @@
+import { wallAsUtc } from './astro';
+
 /**
  * Time zone offset in minutes for a position and date, from timezonedb.com
  * (next:src/location.js setPosition 201-225). A failed lookup, a missing key, a network error or
@@ -45,40 +47,53 @@ function formatter(zone: string): Intl.DateTimeFormat | null {
   let f: Intl.DateTimeFormat | null = null;
   try {
     f = new Intl.DateTimeFormat('en-US', {
-      timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+      timeZone: zone, hourCycle: 'h23', era: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
     });
   } catch { f = null; } // RangeError: unknown zone
   formatters.set(zone, f);
   return f;
 }
 
-/** Offset in minutes (east positive) of the zone at the UTC instant `t` (ms). */
+/** Offset in minutes (east positive, may be fractional) of the zone at the UTC instant `t` (ms). */
 function offsetAt(f: Intl.DateTimeFormat, t: number): number {
   const p: Record<string, number> = {};
-  for (const part of f.formatToParts(new Date(t))) if (part.type !== 'literal') p[part.type] = Number(part.value);
-  const zoneWall = Date.UTC(p.year!, p.month! - 1, p.day!, (p.hour as number) % 24, p.minute!, p.second!);
-  return (zoneWall - Math.floor(t / 1000) * 1000) / 60000;
+  let bc = false;
+  for (const part of f.formatToParts(new Date(t))) {
+    if (part.type === 'era') bc = /^B/i.test(part.value);
+    else if (part.type !== 'literal') p[part.type] = Number(part.value);
+  }
+  const w = new Date(0);
+  w.setUTCFullYear(bc ? 1 - p.year! : p.year!, p.month! - 1, p.day!);
+  w.setUTCHours((p.hour as number) % 24, p.minute!, p.second!, 0);
+  return (w.getTime() - Math.floor(t / 1000) * 1000) / 60000;
 }
 
 /**
- * UTC offset in minutes (east positive) of the IANA zone `zoneName` for the wall-clock time
+ * UTC offset in whole minutes (east positive) of the IANA zone `zoneName` for the wall-clock time
  * `wallClock`, read with the local getters (the convention `zenith` uses) and interpreted in that
- * zone, so DST and historical rules apply. Independent of the browser's own zone. Returns null
- * for an unknown zone.
+ * zone, so DST and historical rules apply. Independent of the browser's own zone.
  *
- * Two passes: the wall clock taken as UTC gives a first offset, which gives an instant whose
- * offset is returned. A time skipped by a spring-forward gap resolves to the offset in force
- * after the change (02:30 on the NY change day is 03:30 EDT, -240); an ambiguous time repeated
- * by a fall-back overlap resolves to the first occurrence, the daylight offset (01:30 on the NY
- * change day, -240).
+ * - Returns null for an unknown zone (a browser without it) or an implausible offset (> 24 h).
+ * - Rounded to whole minutes: historical local mean time has seconds (America/New_York in 1850 is
+ *   -296.03 min, returned as -296), and the server renderer only takes integer minutes.
+ * - A time skipped by a spring-forward gap resolves to the offset before the change (the wall time
+ *   moves forward: 02:30 on the NY change day is 03:30 EDT, -300). A time repeated by a fall-back
+ *   overlap resolves to the first, earlier occurrence (01:30 on the NY change day is EDT, -240).
+ *   Same in both hemispheres (Temporal's "compatible" rule).
+ * - Years 0-99 are real years (not 19xx); years <= 0 use the proleptic Gregorian calendar with
+ *   year 0 = 1 BC, so they give the zone's local mean time offset or null.
  */
 export function zoneOffset(zoneName: string, wallClock: Date): number | null {
   const f = formatter(zoneName);
   if (!f) return null;
-  const guess = Date.UTC(wallClock.getFullYear(), wallClock.getMonth(), wallClock.getDate(), wallClock.getHours(), wallClock.getMinutes(), wallClock.getSeconds());
+  const guess = wallAsUtc(wallClock);
   if (!Number.isFinite(guess)) return null;
   try {
-    const o1 = offsetAt(f, guess);
-    return offsetAt(f, guess - o1 * 60000);
+    const b = offsetAt(f, guess - 864e5);
+    const a = offsetAt(f, guess + 864e5);
+    const okB = offsetAt(f, guess - b * 6e4) === b;
+    const okA = offsetAt(f, guess - a * 6e4) === a;
+    const o = Math.round(okB ? b : okA ? a : b);
+    return Number.isFinite(o) && Math.abs(o) <= 1440 ? o : null;
   } catch { return null; }
 }

@@ -162,7 +162,6 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
       const writes = tzWrites;
       const found = await lookupZone(lat, lng, date, options.timezoneKey);
       if (seq !== locSeq || destroyed) return currentTz(); // superseded by a newer setLocation
-      // The offset for the date at this moment; when the call is queued before ready, apply() recomputes it for the date then in force.
       const offsetFor = (): number => (found.zoneName ? zoneOffset(found.zoneName, date) : null) ?? found.offset;
       apply(() => {
         geopos = cleanGeopos(lat, lng) ?? geopos;
@@ -172,7 +171,8 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
           tzKnown = true;
         }
       });
-      return tzWrites === writes ? offsetFor() : currentTz();
+      if (!isReady) await ready; // queued calls (a setDate made meanwhile) have run: resolve with what the map shows
+      return currentTz();
     },
     setDate(d, tz) {
       if (typeof tz === 'number' && Number.isFinite(tz)) tzWrites++;

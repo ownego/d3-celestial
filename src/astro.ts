@@ -60,13 +60,20 @@ export function cleanGeopos(lat: unknown, lng: unknown): [number, number] | null
  * on the browser zone (and without its DST mismatch when the browser's current offset differs
  * from its offset at `date`).
  */
+/**
+ * The wall-clock fields of `d` (local getters) read as a UTC timestamp. Unlike `Date.UTC`, years
+ * 0-99 are not mapped to 19xx.
+ */
+export function wallAsUtc(d: Date): number {
+  const t = new Date(0);
+  t.setUTCFullYear(d.getFullYear(), d.getMonth(), d.getDate());
+  t.setUTCHours(d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds());
+  return t.getTime();
+}
+
 export function zenith(date: Date, tzMinutes: number, geopos: [number, number]): [number, number] {
   const pos = cleanGeopos(geopos[0], geopos[1]) ?? geopos;
-  const wallAsUtc = Date.UTC(
-    date.getFullYear(), date.getMonth(), date.getDate(),
-    date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds(),
-  );
-  const instant = new Date(wallAsUtc - tzMinutes * 60000);
+  const instant = new Date(wallAsUtc(date) - tzMinutes * 60000);
   // getPoint(..., "equatorial") is the identity (no euler angles for equatorial, get.js:5 / transform.js:18)
   return horizontalInverse(instant, [90, 0], pos);
 }

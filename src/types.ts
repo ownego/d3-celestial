@@ -53,7 +53,9 @@ export interface StarMap {
   /**
    * IANA zone name (e.g. "America/New_York") from the latest location lookup, or null when none was
    * returned (sea fallback, no key, error) or an explicit `tz` was given since. While it is set,
-   * `timezone` is recomputed for every `setDate` date (DST and historical rules) with no extra request.
+   * `timezone` is recomputed for every `setDate` date (DST and historical rules) with no extra request. If the browser does not know the zone, `setDate` keeps the previous offset.
+   * `setConfig({ geopos })` does not change it (the offset keeps following the old zone until the next
+   * `setLocation`). Pass an explicit `tz` only to restore a saved design: it clears the zone name.
    */
   readonly zoneName: string | null;
   /**

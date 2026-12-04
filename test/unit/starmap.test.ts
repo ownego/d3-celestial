@@ -297,6 +297,26 @@ describe('zone-aware timezone', () => {
     expect(m.timezone).toBe(60);
     m.destroy();
   });
+  it('the setLocation promise equals timezone after a setDate made before ready', async () => {
+    const fc = { type: 'FeatureCollection', features: [] };
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (String(url).includes('timezonedb')) return { ok: true, json: async () => ({ status: 'OK', gmtOffset: -18000, zoneName: 'America/New_York' }) };
+      await gate;
+      return { ok: true, json: async () => fc };
+    }));
+    const m = createStarMap({ width: 300 }, { dataUrl: '/d/', pixelRatio: 1, timezoneKey: 'k' });
+    m.setDate(new Date(2026, 0, 9, 20, 0));
+    const p = m.setLocation(40.7, -74);
+    m.setDate(new Date(2026, 6, 4, 21, 0));
+    release();
+    const v = await p;
+    await m.ready;
+    expect(v).toBe(-240);
+    expect(m.timezone).toBe(-240);
+    m.destroy();
+  });
   it('sea fallback has no zone name and keeps longitude/15 across dates', async () => {
     zoneFetch({ status: 'FAILED' });
     const m = createStarMap({ width: 300 }, { dataUrl: '/d/', pixelRatio: 1, timezoneKey: 'k' });
