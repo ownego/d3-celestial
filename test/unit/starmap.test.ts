@@ -122,6 +122,17 @@ describe('createStarMap races', () => {
     expect(await p).toBe(before);
     expect(m.timezone).toBe(before);
   });
+  it('setConfig geopos before ready supersedes a pending lookup', async () => {
+    const f = deferredFetch();
+    const m = createStarMap({ width: 200 }, opts);
+    const p = m.setLocation(1, 1);
+    m.setConfig({ geopos: [50, 100] });
+    const before = m.timezone;
+    f.tz[0]!(3600);
+    expect(await p).toBe(before);
+    await m.ready;
+    expect(m.timezone).toBe(before);
+  });
   it('a failed stars.data reload is retried by the next setConfig with the same file', async () => {
     let fail = false;
     const fc = { type: 'FeatureCollection', features: [] };

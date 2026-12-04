@@ -108,10 +108,10 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
     ready,
     get timezone() { return currentTz(); },
     setConfig(partial) {
+      if ('geopos' in partial) locSeq++; // at call time (not queued): supersedes a pending lookup
       apply(() => {
         input = deepMerge(input, partial as Obj);
         cfg = buildConfig(input);
-        if ('geopos' in partial) locSeq++; // supersedes a pending lookup, like an explicit zone
         if ('geopos' in partial) geopos = Array.isArray(partial.geopos) ? ([...partial.geopos] as [number, number]) : null;
         if (isReady && (cfg.stars.data !== dataFile || !dataOk)) {
           // The file changed: draw now with the old data, and again once the new file is loaded.
