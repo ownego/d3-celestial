@@ -31,7 +31,7 @@ describe('setStyleA / setAlpha', () => {
     setStyleA(c, 1, { fill: ['a'], opacity: 0.4 });
     expect(c.globalAlpha).toBe(1);
   });
-  it('setAlpha ignores null/undefined and coerces "0.15"', () => {
+  it('setAlpha ignores undefined, maps null to 1 (old behaviour) and coerces "0.15"', () => {
     const c = ctx();
     setAlpha(c, undefined);
     expect(c.globalAlpha).toBe(0.5);
