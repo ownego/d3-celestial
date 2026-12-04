@@ -1,6 +1,6 @@
-import { geoProjection as we, geoDistance as Me, geoPath as Ae, geoGraticule as Ne } from "d3-geo";
-import { geoAiryRaw as Se } from "d3-geo-projection";
-const E = "'Lucida Sans Unicode', 'DejaVu Sans', Helvetica, Arial, sans-serif", W = {
+import { geoProjection as Ae, geoDistance as Ne, geoPath as Se, geoGraticule as ke } from "d3-geo";
+import { geoAiryRaw as Te } from "d3-geo-projection";
+const U = "'Lucida Sans Unicode', 'DejaVu Sans', Helvetica, Arial, sans-serif", H = {
   width: 0,
   // :9
   projection: "airy",
@@ -36,7 +36,7 @@ const E = "'Lucida Sans Unicode', 'DejaVu Sans', Helvetica, Arial, sans-serif", 
       baseline: "middle",
       opacity: [0.8, 0.8, 0.8],
       // :94
-      font: [`14px ${E}`, `12px ${E}`, `11px ${E}`]
+      font: [`14px ${U}`, `12px ${U}`, `11px ${U}`]
       // :95-97
     },
     lines: !0,
@@ -53,177 +53,173 @@ const E = "'Lucida Sans Unicode', 'DejaVu Sans', Helvetica, Arial, sans-serif", 
       width: 0.6,
       opacity: 0.8,
       // :110
-      lon: { pos: [], fill: "#eee", font: `10px ${E}`, align: "center", baseline: "middle" },
+      lon: { pos: [], fill: "#eee", font: `10px ${U}`, align: "center", baseline: "middle" },
       // :112
-      lat: { pos: [], fill: "#eee", font: `10px ${E}`, align: "center", baseline: "middle" }
+      lat: { pos: [], fill: "#eee", font: `10px ${U}`, align: "center", baseline: "middle" }
       // :114
     }
   },
   adaptable: !0
   // :21
-}, H = (e) => typeof e == "object" && e !== null && !Array.isArray(e);
-function P(e) {
+}, Y = (e) => typeof e == "object" && e !== null && !Array.isArray(e);
+function C(e) {
   return JSON.parse(JSON.stringify(e));
 }
-function O(e) {
+function R(e) {
   return Array.isArray(e) ? e.length >= 3 ? e : e.length === 1 ? [e[0], e[0], e[0]] : e.length === 2 ? [e[0], e[1], e[1]] : e : [e, e, e];
 }
-function ue(e, t) {
-  if (!H(e))
-    return t == null ? P(e) : (Array.isArray(e) && Array.isArray(t), P(t));
-  const n = {}, s = H(t) ? t : {};
+function me(e, t) {
+  if (!Y(e))
+    return t == null ? C(e) : (Array.isArray(e) && Array.isArray(t), C(t));
+  const n = {}, s = Y(t) ? t : {};
   for (const o of Object.keys(e)) {
-    const f = e[o], r = s[o];
-    r == null ? n[o] = P(f) : H(f) ? n[o] = ue(f, r) : n[o] = P(r);
+    const r = e[o], i = s[o];
+    i == null ? n[o] = C(r) : Y(r) ? n[o] = me(r, i) : n[o] = C(i);
   }
   return n;
 }
-function x(e, t) {
+function te(e, t) {
   const n = Array.isArray(e) ? e : [];
   return t.map((s, o) => typeof n[o] == "number" ? n[o] : s);
 }
-function Te(e) {
-  e.stars.size = e.stars.size || W.stars.size, e.stars.exponent = e.stars.exponent || W.stars.exponent, e.center = x(e.center, W.center), Array.isArray(e.geopos) && (e.geopos = x(e.geopos, [0, 0])), e.transform = "equatorial", e.constellations.namesType || (e.constellations.namesType = "desig"), e.constellations.namesType === "latin" && (e.constellations.namesType = "la"), e.constellations.namesType === "iau" && (e.constellations.namesType = "name");
+function Fe(e) {
+  e.stars.size = e.stars.size || H.stars.size, e.stars.exponent = e.stars.exponent || H.stars.exponent, e.center = te(e.center, H.center), Array.isArray(e.geopos) && (e.geopos = te(e.geopos, [0, 0])), e.transform = "equatorial", e.constellations.namesType || (e.constellations.namesType = "desig"), e.constellations.namesType === "latin" && (e.constellations.namesType = "la"), e.constellations.namesType === "iau" && (e.constellations.namesType = "name");
   const t = e.constellations.nameStyle;
-  t.font = O(t.font), t.opacity = O(t.opacity), t.fill = O(t.fill);
+  t.font = R(t.font), t.opacity = R(t.opacity), t.fill = R(t.fill);
   const n = e.constellations.lineStyle;
-  return n.width = O(n.width), n.opacity = O(n.opacity), n.stroke = O(n.stroke), e;
+  return n.width = R(n.width), n.opacity = R(n.opacity), n.stroke = R(n.stroke), e;
 }
-function ke(e, ...t) {
-  let n = P(e);
-  for (const s of t) n = ue(n, s);
-  return Te(n);
+function ze(e, ...t) {
+  let n = C(e);
+  for (const s of t) n = me(n, s);
+  return Fe(n);
 }
-const ze = ["opacity", "geopos", "zoomextend", "timezoneid", "limit", "designationLimit", "exponent", "which"], Fe = ["font"], ee = (e) => Math.round(e * 100) / 100;
-function te(e, t) {
+const Pe = ["opacity", "geopos", "zoomextend", "timezoneid", "limit", "designationLimit", "exponent", "which"], Ce = ["font"], ne = (e) => Math.round(e * 100) / 100;
+function oe(e, t) {
   return e.replace(/(\d*)(px\s)/, (n, s, o) => `${Math.round(Number(s) * t)}${o}`);
 }
-function me(e, t) {
+function de(e, t) {
   const n = { ...e };
   for (const s of Object.keys(n)) {
     const o = n[s];
-    ze.includes(s) || !o || (Fe.includes(s) ? n[s] = Array.isArray(o) ? o.map((f) => te(f, t)) : te(o, t) : typeof o == "number" ? n[s] = ee(t * o) : Array.isArray(o) ? s !== "center" && (n[s] = o.map((f) => typeof f == "number" ? ee(t * f) : f)) : typeof o == "object" && (n[s] = me(o, t)));
+    Pe.includes(s) || !o || (Ce.includes(s) ? n[s] = Array.isArray(o) ? o.map((r) => oe(r, t)) : oe(o, t) : typeof o == "number" ? n[s] = ne(t * o) : Array.isArray(o) ? s !== "center" && (n[s] = o.map((r) => typeof r == "number" ? ne(t * r) : r)) : typeof o == "object" && (n[s] = de(o, t)));
   }
   return n;
 }
 function De(e, t) {
   const n = t / 1e3;
-  return { ...me(P(e), n), width: t };
+  return { ...de(C(e), n), width: t };
 }
-const L = Math.PI / 180;
-function Pe(e, t) {
+const B = Math.PI / 180;
+function Re(e, t) {
   let n = e.getUTCFullYear(), s = e.getUTCMonth() + 1;
-  const o = e.getUTCDate(), f = e.getUTCHours(), r = e.getUTCMinutes(), l = e.getUTCSeconds();
+  const o = e.getUTCDate(), r = e.getUTCHours(), i = e.getUTCMinutes(), l = e.getUTCSeconds();
   (s === 1 || s === 2) && (n = n - 1, s = s + 12);
-  const c = Math.floor(n / 100), u = 2 - c + Math.floor(c / 4), i = Math.floor(365.25 * n), w = Math.floor(30.6001 * (s + 1)), k = u + i + w - 730550.5 + o + (f + r / 60 + l / 3600) / 24, p = k / 36525;
-  let g = 280.46061837 + 360.98564736629 * k + 387933e-9 * p * p - p * p * p / 3871e4 + t;
-  if (g > 0) for (; g > 360; ) g = g - 360;
-  else for (; g < 0; ) g = g + 360;
-  return g;
-}
-function Re(e, t, n) {
-  const s = t[0] * L, o = t[1] * L, f = n[0] * L, r = Math.asin(Math.sin(s) * Math.sin(f) + Math.cos(s) * Math.cos(f) * Math.cos(o)), l = Number(((Math.sin(s) - Math.sin(r) * Math.sin(f)) / (Math.cos(r) * Math.cos(f))).toFixed(6)), c = Math.max(-1, Math.min(1, l)), u = Math.acos(c) / L;
-  return [Pe(e, n[1]) - u, r / L];
-}
-const ne = 89.9999;
-function I(e, t) {
-  return typeof e != "number" || typeof t != "number" || !Number.isFinite(e) || !Number.isFinite(t) ? null : [Math.max(-ne, Math.min(ne, e)), t];
+  const a = Math.floor(n / 100), m = 2 - a + Math.floor(a / 4), f = Math.floor(365.25 * n), w = Math.floor(30.6001 * (s + 1)), T = m + f + w - 730550.5 + o + (r + i / 60 + l / 3600) / 24, p = T / 36525;
+  let y = 280.46061837 + 360.98564736629 * T + 387933e-9 * p * p - p * p * p / 3871e4 + t;
+  if (y > 0) for (; y > 360; ) y = y - 360;
+  else for (; y < 0; ) y = y + 360;
+  return y;
 }
 function je(e, t, n) {
-  const s = I(n[0], n[1]) ?? n, o = Date.UTC(
-    e.getFullYear(),
-    e.getMonth(),
-    e.getDate(),
-    e.getHours(),
-    e.getMinutes(),
-    e.getSeconds(),
-    e.getMilliseconds()
-  ), f = new Date(o - t * 6e4);
-  return Re(f, [90, 0], s);
+  const s = t[0] * B, o = t[1] * B, r = n[0] * B, i = Math.asin(Math.sin(s) * Math.sin(r) + Math.cos(s) * Math.cos(r) * Math.cos(o)), l = Number(((Math.sin(s) - Math.sin(i) * Math.sin(r)) / (Math.cos(i) * Math.cos(r))).toFixed(6)), a = Math.max(-1, Math.min(1, l)), m = Math.acos(a) / B;
+  return [Re(e, n[1]) - m, i / B];
+}
+const se = 89.9999;
+function L(e, t) {
+  return typeof e != "number" || typeof t != "number" || !Number.isFinite(e) || !Number.isFinite(t) ? null : [Math.max(-se, Math.min(se, e)), t];
+}
+function he(e) {
+  const t = /* @__PURE__ */ new Date(0);
+  return t.setUTCFullYear(e.getFullYear(), e.getMonth(), e.getDate()), t.setUTCHours(e.getHours(), e.getMinutes(), e.getSeconds(), e.getMilliseconds()), t.getTime();
+}
+function Oe(e, t, n) {
+  const s = L(n[0], n[1]) ?? n, o = new Date(he(e) - t * 6e4);
+  return je(o, [90, 0], s);
 }
 const q = { arg: Math.PI / 2, scale: 360, ratio: 1 };
-function de(e, t) {
-  const n = Se(q.arg), s = (p, g) => n(-p, g);
-  s.invert = (p, g) => {
-    const N = n.invert(p, g);
+function pe(e, t) {
+  const n = Te(q.arg), s = (p, y) => n(-p, y);
+  s.invert = (p, y) => {
+    const N = n.invert(p, y);
     return [-N[0], N[1]];
   };
-  const o = e.background.width, f = typeof o == "number" && !Number.isNaN(o) ? t + o : t, r = Math.round(f / q.ratio), c = (e.lines.graticule.lat.pos[0] === "outline" ? q.scale - 2 : q.scale) * t / 1024, [u, i, w] = e.center;
-  return { projection: we(s).rotate([-u, -i, w]).translate([f / 2, r / 2]).scale(c).clipAngle(90), canvasSize: [f, r] };
+  const o = e.background.width, r = typeof o == "number" && !Number.isNaN(o) ? t + o : t, i = Math.round(r / q.ratio), a = (e.lines.graticule.lat.pos[0] === "outline" ? q.scale - 2 : q.scale) * t / 1024, [m, f, w] = e.center;
+  return { projection: Ae(s).rotate([-m, -f, w]).translate([r / 2, i / 2]).scale(a).clipAngle(90), canvasSize: [r, i] };
 }
 function X(e, t) {
   const [n, s] = e.rotate();
-  return Me([-n, -s], t) <= Math.PI / 2;
+  return Ne([-n, -s], t) <= Math.PI / 2;
 }
-function Oe(e) {
+function Ue(e) {
   const t = e.rotate();
   e.rotate([0, 0, 0]);
   const [n, s] = e.translate(), o = e([90, 0]);
   e.rotate(t);
-  const f = o ? Math.hypot(o[0] - n, o[1] - s) : 0, r = [];
+  const r = o ? Math.hypot(o[0] - n, o[1] - s) : 0, i = [];
   for (let l = 0; l < 60; l++) {
-    const c = l * 6 * Math.PI / 180;
-    r.push([n + f * Math.cos(c), s + f * Math.sin(c)]);
+    const a = l * 6 * Math.PI / 180;
+    i.push([n + r * Math.cos(a), s + r * Math.sin(a)]);
   }
-  return r;
+  return i;
 }
-const Y = /* @__PURE__ */ new Map(), he = () => ({ type: "FeatureCollection", features: [] });
-function Ue(e) {
-  const t = Y.get(e);
+const J = /* @__PURE__ */ new Map(), ye = () => ({ type: "FeatureCollection", features: [] });
+function Be(e) {
+  const t = J.get(e);
   if (t) return t;
   const n = (async () => {
     const s = await fetch(e);
     if (!s.ok) throw new Error(`star map data: ${e} returned ${s.status}`);
     return await s.json();
   })();
-  return Y.set(e, n), n.catch(() => Y.delete(e)), n;
+  return J.set(e, n), n.catch(() => J.delete(e)), n;
 }
-function Ce(e) {
+function Ee(e) {
   const t = e.features[0]?.geometry;
-  if (!t) return he();
+  if (!t) return ye();
   const n = (t.coordinates[0] ?? []).map((s) => s.slice().reverse());
   return {
     type: "FeatureCollection",
     features: [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: [n] } }]
   };
 }
-async function Ee(e, t) {
-  const n = e.endsWith("/") ? e : e + "/", s = ["mw.json", "constellations.json", "constellations.lines.json", t].map((i) => n + i), o = await Promise.allSettled(s.map(Ue)), f = [], [r, l, c, u] = o.map((i, w) => i.status === "fulfilled" ? i.value : (f.push(s[w]), he()));
+async function Le(e, t) {
+  const n = e.endsWith("/") ? e : e + "/", s = ["mw.json", "constellations.json", "constellations.lines.json", t].map((f) => n + f), o = await Promise.allSettled(s.map(Be)), r = [], [i, l, a, m] = o.map((f, w) => f.status === "fulfilled" ? f.value : (r.push(s[w]), ye()));
   return {
-    stars: u.features,
+    stars: m.features,
     constellations: l.features,
-    lines: c.features,
-    mw: r,
-    mwBackground: Ce(r),
-    failed: f
+    lines: a.features,
+    mw: i,
+    mwBackground: Ee(i),
+    failed: r
   };
 }
-const z = (e) => typeof e == "string" && e !== "";
-function K(e, t) {
+const F = (e) => typeof e == "string" && e !== "";
+function Z(e, t) {
   t === null ? e.globalAlpha = 1 : typeof t == "number" && Number.isFinite(t) && t >= 0 && t <= 1 ? e.globalAlpha = t : typeof t == "string" && t !== "" && Number(t) >= 0 && Number(t) <= 1 && (e.globalAlpha = Number(t));
 }
-function pe(e, t) {
+function be(e, t) {
   const n = Number(t);
   t != null && Number.isFinite(n) && n > 0 && (e.lineWidth = n);
 }
-function B(e, t) {
-  z(t.fill) && (e.fillStyle = t.fill), z(t.stroke) && (e.strokeStyle = t.stroke), pe(e, t.width), K(e, t.opacity), z(t.font) && (e.font = t.font), e.setLineDash(Array.isArray(t.dash) ? t.dash : []), e.beginPath();
+function E(e, t) {
+  F(t.fill) && (e.fillStyle = t.fill), F(t.stroke) && (e.strokeStyle = t.stroke), be(e, t.width), Z(e, t.opacity), F(t.font) && (e.font = t.font), e.setLineDash(Array.isArray(t.dash) ? t.dash : []), e.beginPath();
 }
-function Le(e, t) {
-  z(t.fill) && (e.fillStyle = t.fill), e.textAlign = t.align || "left", e.textBaseline = t.baseline || "bottom", K(e, t.opacity), z(t.font) && (e.font = t.font);
+function Ie(e, t) {
+  F(t.fill) && (e.fillStyle = t.fill), e.textAlign = t.align || "left", e.textBaseline = t.baseline || "bottom", Z(e, t.opacity), F(t.font) && (e.font = t.font);
 }
-function oe(e, t, n) {
-  const s = (Number(t) || 1) - 1, o = (c) => Array.isArray(c) ? c[s] : void 0, f = o(n.fill);
-  z(f) && (e.fillStyle = f);
-  const r = o(n.stroke);
-  z(r) && (e.strokeStyle = r), pe(e, o(n.width)), Array.isArray(n.opacity) ? K(e, n.opacity[s]) : e.globalAlpha = 1;
+function re(e, t, n) {
+  const s = (Number(t) || 1) - 1, o = (a) => Array.isArray(a) ? a[s] : void 0, r = o(n.fill);
+  F(r) && (e.fillStyle = r);
+  const i = o(n.stroke);
+  F(i) && (e.strokeStyle = i), be(e, o(n.width)), Array.isArray(n.opacity) ? Z(e, n.opacity[s]) : e.globalAlpha = 1;
   const l = o(n.font);
-  z(l) && (e.font = l), e.setLineDash(Array.isArray(n.dash) ? n.dash : []), e.textAlign = n.align || "left", e.textBaseline = n.baseline || "bottom", e.beginPath();
+  F(l) && (e.font = l), e.setLineDash(Array.isArray(n.dash) ? n.dash : []), e.textAlign = n.align || "left", e.textBaseline = n.baseline || "bottom", e.beginPath();
 }
-function Be(e, t, n) {
+function $e(e, t, n) {
   let s = "center", o = "middle";
-  for (let f = n.length - 1; f >= 0; f--)
-    switch (n[f]) {
+  for (let r = n.length - 1; r >= 0; r--)
+    switch (n[r]) {
       case "N":
         o = "bottom";
         break;
@@ -239,131 +235,132 @@ function Be(e, t, n) {
     }
   return e.textAlign = s, e.textBaseline = o, t;
 }
-const se = ["#ff4700", "#ff4b00", "#ff4f00", "#ff5300", "#ff5600", "#ff5900", "#ff5b00", "#ff5d00", "#ff6000", "#ff6300", "#ff6500", "#ff6700", "#ff6900", "#ff6b00", "#ff6d00", "#ff7000", "#ff7300", "#ff7500", "#ff7800", "#ff7a00", "#ff7c00", "#ff7e00", "#ff8100", "#ff8300", "#ff8506", "#ff870a", "#ff8912", "#ff8b1a", "#ff8e21", "#ff9127", "#ff932c", "#ff9631", "#ff9836", "#ff9a3c", "#ff9d3f", "#ffa148", "#ffa34b", "#ffa54f", "#ffa753", "#ffa957", "#ffab5a", "#ffad5e", "#ffb165", "#ffb269", "#ffb46b", "#ffb872", "#ffb975", "#ffbb78", "#ffbe7e", "#ffc184", "#ffc489", "#ffc78f", "#ffc892", "#ffc994", "#ffcc99", "#ffce9f", "#ffd1a3", "#ffd3a8", "#ffd5ad", "#ffd7b1", "#ffd9b6", "#ffdbba", "#ffddbe", "#ffdfc2", "#ffe1c6", "#ffe3ca", "#ffe4ce", "#ffe8d5", "#ffe9d9", "#ffebdc", "#ffece0", "#ffefe6", "#fff0e9", "#fff2ec", "#fff4f2", "#fff5f5", "#fff6f8", "#fff9fd", "#fef9ff", "#f9f6ff", "#f6f4ff", "#f3f2ff", "#eff0ff", "#ebeeff", "#e9edff", "#e6ebff", "#e3e9ff", "#e0e7ff", "#dee6ff", "#dce5ff", "#d9e3ff", "#d7e2ff", "#d3e0ff", "#c9d9ff", "#bfd3ff", "#b7ceff", "#afc9ff", "#a9c5ff", "#a4c2ff", "#9fbfff", "#9bbcff"], re = 3.347, Ie = -0.335;
-function $e(e) {
-  const t = se.length, n = Math.max(0, Math.min(t - 1, Math.floor(t / (Ie - re) * (e - re))));
-  return se[n];
+const ie = ["#ff4700", "#ff4b00", "#ff4f00", "#ff5300", "#ff5600", "#ff5900", "#ff5b00", "#ff5d00", "#ff6000", "#ff6300", "#ff6500", "#ff6700", "#ff6900", "#ff6b00", "#ff6d00", "#ff7000", "#ff7300", "#ff7500", "#ff7800", "#ff7a00", "#ff7c00", "#ff7e00", "#ff8100", "#ff8300", "#ff8506", "#ff870a", "#ff8912", "#ff8b1a", "#ff8e21", "#ff9127", "#ff932c", "#ff9631", "#ff9836", "#ff9a3c", "#ff9d3f", "#ffa148", "#ffa34b", "#ffa54f", "#ffa753", "#ffa957", "#ffab5a", "#ffad5e", "#ffb165", "#ffb269", "#ffb46b", "#ffb872", "#ffb975", "#ffbb78", "#ffbe7e", "#ffc184", "#ffc489", "#ffc78f", "#ffc892", "#ffc994", "#ffcc99", "#ffce9f", "#ffd1a3", "#ffd3a8", "#ffd5ad", "#ffd7b1", "#ffd9b6", "#ffdbba", "#ffddbe", "#ffdfc2", "#ffe1c6", "#ffe3ca", "#ffe4ce", "#ffe8d5", "#ffe9d9", "#ffebdc", "#ffece0", "#ffefe6", "#fff0e9", "#fff2ec", "#fff4f2", "#fff5f5", "#fff6f8", "#fff9fd", "#fef9ff", "#f9f6ff", "#f6f4ff", "#f3f2ff", "#eff0ff", "#ebeeff", "#e9edff", "#e6ebff", "#e3e9ff", "#e0e7ff", "#dee6ff", "#dce5ff", "#d9e3ff", "#d7e2ff", "#d3e0ff", "#c9d9ff", "#bfd3ff", "#b7ceff", "#afc9ff", "#a9c5ff", "#a4c2ff", "#9fbfff", "#9bbcff"], fe = 3.347, ve = -0.335;
+function _e(e) {
+  const t = ie.length, n = Math.max(0, Math.min(t - 1, Math.floor(t / (ve - fe) * (e - fe))));
+  return ie[n];
 }
-const fe = [16, 16], ve = Ne().stepMinor([15, 10]), _e = ve(), qe = (e) => e != null && typeof e != "boolean" && e !== "" && !Number.isNaN(parseFloat(String(e))) && Number.isFinite(Number(e));
-function D(e, t, n, s) {
-  const o = s === "equatorial" && e === "lon" ? "ra" : e, [f, r, l] = o === "ra" ? [0, 23, 1] : o === "lon" ? [0, 350, 10] : [-80, 80, 10], c = [];
-  for (let u = f; u <= r; u += l) {
-    let i = n;
-    o === "lat" ? (i += u < 0 ? "S" : "N", c.push({ coordinates: [t, u], value: `${u}°`, orientation: i })) : o === "ra" ? c.push({ coordinates: [u * 15, t], value: `${u}ʰ`, orientation: i }) : c.push({ coordinates: [u, t], value: `${u}°`, orientation: i });
+const ae = [16, 16], qe = ke().stepMinor([15, 10]), Ge = qe(), He = (e) => e != null && typeof e != "boolean" && e !== "" && !Number.isNaN(parseFloat(String(e))) && Number.isFinite(Number(e));
+function P(e, t, n, s) {
+  const o = s === "equatorial" && e === "lon" ? "ra" : e, [r, i, l] = o === "ra" ? [0, 23, 1] : o === "lon" ? [0, 350, 10] : [-80, 80, 10], a = [];
+  for (let m = r; m <= i; m += l) {
+    let f = n;
+    o === "lat" ? (f += m < 0 ? "S" : "N", a.push({ coordinates: [t, m], value: `${m}°`, orientation: f })) : o === "ra" ? a.push({ coordinates: [m * 15, t], value: `${m}ʰ`, orientation: f }) : a.push({ coordinates: [m, t], value: `${m}°`, orientation: f });
   }
-  return c;
+  return a;
 }
-function We(e, t, n, s) {
+function Ve(e, t, n, s) {
   let o = [];
-  for (const f of t)
-    f === "center" ? o = o.concat(e === "lat" ? D(e, n[0], "N", s) : D(e, n[1], "S", s)) : f === "outline" ? e === "lon" ? (o = o.concat(D(e, n[1] - 89.99, "S", s)), o = o.concat(D(e, n[1] + 89.99, "N", s))) : (o = o.concat(D(e, n[0] - 179.99, "E", s)), o = o.concat(D(e, n[0] + 179.99, "W", s))) : qe(f) && (o = o.concat(D(e, Number(f), e === "lat" ? "N" : "S", s)));
+  for (const r of t)
+    r === "center" ? o = o.concat(e === "lat" ? P(e, n[0], "N", s) : P(e, n[1], "S", s)) : r === "outline" ? e === "lon" ? (o = o.concat(P(e, n[1] - 89.99, "S", s)), o = o.concat(P(e, n[1] + 89.99, "N", s))) : (o = o.concat(P(e, n[0] - 179.99, "E", s)), o = o.concat(P(e, n[0] + 179.99, "W", s))) : He(r) && (o = o.concat(P(e, Number(r), e === "lat" ? "N" : "S", s)));
   return o;
 }
-function Ge(e, t, n, s) {
+function We(e, t, n, s) {
   if (e === null) return 0.1;
   const o = t * s * Math.exp(n * (e + 2));
   return Math.max(o, 0.1);
 }
-function Ve(e, t) {
-  return !t.stars.colors || Number.isNaN(Number(e)) ? t.stars.style.fill : $e(Number(e));
+function Ye(e, t) {
+  return !t.stars.colors || Number.isNaN(Number(e)) ? t.stars.style.fill : _e(Number(e));
 }
-const ie = (e) => {
+const le = (e) => {
   const t = e.geometry;
   return t && t.type === "Point" ? t.coordinates : null;
 };
-function He(e, t) {
-  const { data: n, center: s, width: o, pixelRatio: f } = t, r = { ...t.cfg, center: s }, { projection: l, canvasSize: c } = de(r, o), u = Ae(l, e), i = (m) => {
-    u(m);
+function Xe(e, t) {
+  const { data: n, center: s, width: o, pixelRatio: r } = t, i = { ...t.cfg, center: s }, { projection: l, canvasSize: a } = pe(i, o), m = Se(l, e), f = (u) => {
+    m(u);
   };
-  e.setTransform(f, 0, 0, f, 0, 0);
-  const w = 1, k = r.stars.size, p = r.stars.exponent;
-  e.clearRect(0, 0, c[0] + fe[0], c[1] + fe[1]);
-  const g = Oe(l), N = (m) => {
-    B(e, r.background), g.forEach(([d, b], y) => y === 0 ? e.moveTo(d, b) : e.lineTo(d, b)), e.closePath(), m ? (e.globalAlpha = 1, e.stroke()) : e.fill();
+  e.setTransform(r, 0, 0, r, 0, 0);
+  const w = 1, T = i.stars.size, p = i.stars.exponent;
+  e.clearRect(0, 0, a[0] + ae[0], a[1] + ae[1]);
+  const y = Ue(l), N = (u) => {
+    E(e, i.background), y.forEach(([d, g], b) => b === 0 ? e.moveTo(d, g) : e.lineTo(d, g)), e.closePath(), u ? (e.globalAlpha = 1, e.stroke()) : e.fill();
   };
-  if (N(!1), r.mw.show) {
-    for (const m of n.mw.features)
-      B(e, r.mw.style), i(m), e.fill();
-    if (r.background.opacity > 0.95)
-      for (const m of n.mwBackground.features)
-        B(e, r.background), i(m), e.fill();
+  if (N(!1), i.mw.show) {
+    for (const u of n.mw.features)
+      E(e, i.mw.style), f(u), e.fill();
+    if (i.background.opacity > 0.95)
+      for (const u of n.mwBackground.features)
+        E(e, i.background), f(u), e.fill();
   }
-  const T = r.lines.graticule;
-  T.show === !0 && (B(e, T), i(_e), e.stroke());
-  for (const m of ["lon", "lat"]) {
-    const d = T[m];
+  const k = i.lines.graticule;
+  k.show === !0 && (E(e, k), f(Ge), e.stroke());
+  for (const u of ["lon", "lat"]) {
+    const d = k[u];
     if (!d) continue;
-    Le(e, d);
-    const b = Array.isArray(d.pos) ? d.pos : [d.pos];
-    for (const y of We(m, b, s, r.transform)) {
-      if (!X(l, y.coordinates)) continue;
-      const S = l(y.coordinates);
-      S && (Be(e, S, y.orientation), e.fillText(y.value, S[0], S[1]));
+    Ie(e, d);
+    const g = Array.isArray(d.pos) ? d.pos : [d.pos];
+    for (const b of Ve(u, g, s, i.transform)) {
+      if (!X(l, b.coordinates)) continue;
+      const S = l(b.coordinates);
+      S && ($e(e, S, b.orientation), e.fillText(b.value, S[0], S[1]));
     }
   }
-  if (r.constellations.lines)
-    for (const m of n.lines)
-      oe(e, m.properties?.rank, r.constellations.lineStyle), i(m), e.stroke();
-  if (N(!0), r.constellations.names)
-    for (const m of n.constellations) {
-      const d = ie(m);
+  if (i.constellations.lines)
+    for (const u of n.lines)
+      re(e, u.properties?.rank, i.constellations.lineStyle), f(u), e.stroke();
+  if (N(!0), i.constellations.names)
+    for (const u of n.constellations) {
+      const d = le(u);
       if (!d || !X(l, d)) continue;
-      oe(e, m.properties?.rank, r.constellations.nameStyle);
-      const b = l(d), y = m.properties?.[r.constellations.namesType];
-      !b || y === void 0 || y === null || e.fillText(String(y), b[0], b[1]);
+      re(e, u.properties?.rank, i.constellations.nameStyle);
+      const g = l(d), b = u.properties?.[i.constellations.namesType];
+      !g || b === void 0 || b === null || e.fillText(String(b), g[0], g[1]);
     }
-  if (r.stars.show) {
-    B(e, r.stars.style);
-    for (const m of n.stars) {
-      const d = ie(m), b = m.properties?.mag;
-      if (!d || !X(l, d) || !(b <= r.stars.limit)) continue;
-      const y = l(d);
-      if (!y) continue;
-      const S = Ge(b, k, p, w);
-      e.fillStyle = Ve(m.properties?.bv, r), e.beginPath(), e.arc(y[0], y[1], S, 0, 2 * Math.PI), e.closePath(), e.fill();
+  if (i.stars.show) {
+    E(e, i.stars.style);
+    for (const u of n.stars) {
+      const d = le(u), g = u.properties?.mag;
+      if (!d || !X(l, d) || !(g <= i.stars.limit)) continue;
+      const b = l(d);
+      if (!b) continue;
+      const S = We(g, T, p, w);
+      e.fillStyle = Ye(u.properties?.bv, i), e.beginPath(), e.arc(b[0], b[1], S, 0, 2 * Math.PI), e.closePath(), e.fill();
     }
   }
 }
-async function xe(e, t, n, s, o = 5e3) {
-  return (await ye(e, t, n, s, o)).offset;
+async function et(e, t, n, s, o = 5e3) {
+  return (await ge(e, t, n, s, o)).offset;
 }
-async function ye(e, t, n, s, o = 5e3) {
-  const f = { offset: Math.round(t / 15) * 60, zoneName: null };
-  if (!s) return f;
-  const r = new AbortController(), l = setTimeout(() => r.abort(), o);
+async function ge(e, t, n, s, o = 5e3) {
+  const r = { offset: Math.round(t / 15) * 60, zoneName: null };
+  if (!s) return r;
+  const i = new AbortController(), l = setTimeout(() => i.abort(), o);
   try {
-    const c = new URLSearchParams({
+    const a = new URLSearchParams({
       key: s,
       format: "json",
       by: "position",
       lat: String(e),
       lng: String(t),
       time: String(Math.floor(n.getTime() / 1e3))
-    }), u = await Promise.race([
-      fetch(`https://api.timezonedb.com/v2.1/get-time-zone?${c}`, { signal: r.signal }),
-      new Promise((k, p) => {
-        r.signal.addEventListener("abort", () => p(new Error("timeout")));
+    }), m = await Promise.race([
+      fetch(`https://api.timezonedb.com/v2.1/get-time-zone?${a}`, { signal: i.signal }),
+      new Promise((T, p) => {
+        i.signal.addEventListener("abort", () => p(new Error("timeout")));
       })
     ]);
-    if (!u.ok) return f;
-    const i = await u.json();
-    if (i.status === "FAILED" || typeof i.gmtOffset != "number" || !Number.isFinite(i.gmtOffset)) return f;
-    const w = typeof i.zoneName == "string" && i.zoneName ? i.zoneName : null;
-    return { offset: i.gmtOffset / 60, zoneName: w };
+    if (!m.ok) return r;
+    const f = await m.json();
+    if (f.status === "FAILED" || typeof f.gmtOffset != "number" || !Number.isFinite(f.gmtOffset)) return r;
+    const w = typeof f.zoneName == "string" && f.zoneName ? f.zoneName : null;
+    return { offset: f.gmtOffset / 60, zoneName: w };
   } catch {
-    return f;
+    return r;
   } finally {
     clearTimeout(l);
   }
 }
-const J = /* @__PURE__ */ new Map();
-function Xe(e) {
-  if (J.has(e)) return J.get(e);
+const K = /* @__PURE__ */ new Map();
+function Je(e) {
+  if (K.has(e)) return K.get(e);
   let t = null;
   try {
     t = new Intl.DateTimeFormat("en-US", {
       timeZone: e,
       hourCycle: "h23",
+      era: "short",
       year: "numeric",
       month: "numeric",
       day: "numeric",
@@ -374,149 +371,153 @@ function Xe(e) {
   } catch {
     t = null;
   }
-  return J.set(e, t), t;
+  return K.set(e, t), t;
 }
-function ae(e, t) {
+function G(e, t) {
   const n = {};
-  for (const o of e.formatToParts(new Date(t))) o.type !== "literal" && (n[o.type] = Number(o.value));
-  return (Date.UTC(n.year, n.month - 1, n.day, n.hour % 24, n.minute, n.second) - Math.floor(t / 1e3) * 1e3) / 6e4;
+  let s = !1;
+  for (const r of e.formatToParts(new Date(t)))
+    r.type === "era" ? s = /^B/i.test(r.value) : r.type !== "literal" && (n[r.type] = Number(r.value));
+  const o = /* @__PURE__ */ new Date(0);
+  return o.setUTCFullYear(s ? 1 - n.year : n.year, n.month - 1, n.day), o.setUTCHours(n.hour % 24, n.minute, n.second, 0), (o.getTime() - Math.floor(t / 1e3) * 1e3) / 6e4;
 }
-function le(e, t) {
-  const n = Xe(e);
+function ce(e, t) {
+  const n = Je(e);
   if (!n) return null;
-  const s = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate(), t.getHours(), t.getMinutes(), t.getSeconds());
+  const s = he(t);
   if (!Number.isFinite(s)) return null;
   try {
-    const o = ae(n, s);
-    return ae(n, s - o * 6e4);
+    const o = G(n, s - 864e5), r = G(n, s + 864e5), i = G(n, s - o * 6e4) === o, l = G(n, s - r * 6e4) === r, a = Math.round(i ? o : l ? r : o);
+    return Number.isFinite(a) && Math.abs(a) <= 1440 ? a : null;
   } catch {
     return null;
   }
 }
-const ce = (e) => typeof e == "object" && e !== null && !Array.isArray(e);
-function ge(e, t) {
+const ue = (e) => typeof e == "object" && e !== null && !Array.isArray(e);
+function we(e, t) {
   const n = { ...e };
   for (const s of Object.keys(t)) {
-    const o = n[s], f = t[s];
-    n[s] = ce(o) && ce(f) ? ge(o, f) : f;
+    const o = n[s], r = t[s];
+    n[s] = ue(o) && ue(r) ? we(o, r) : r;
   }
   return n;
 }
-const Ye = 16e6, Je = 3e4;
-function et(e, t) {
+const Ke = 16e6, Ze = 3e4;
+function tt(e, t) {
   const n = t.pixelRatio ?? (typeof window < "u" ? window.devicePixelRatio : 1), s = typeof n == "number" && Number.isFinite(n) && n > 0 ? n : 1, o = document.createElement("canvas");
-  let f = { ...e }, r = Z(f), l = null, c = "", u = !1, i = Array.isArray(e.geopos) ? I(e.geopos[0], e.geopos[1]) : null, w = [], k = 0, p = /* @__PURE__ */ new Date(), g = !1, N = 0, T = null, m = !1, d = !1, b = 0, y = 0;
-  const S = /* @__PURE__ */ new Set(), G = [], U = () => g ? N : -p.getTimezoneOffset();
-  function Z(a) {
-    const h = ke(W, a);
+  let r = { ...e }, i = Q(r), l = null, a = "", m = !1, f = Array.isArray(e.geopos) ? L(e.geopos[0], e.geopos[1]) : null, w = [], T = 0, p = /* @__PURE__ */ new Date(), y = !1, N = 0, k = null, u = !1, d = !1, g = 0, b = 0;
+  const S = /* @__PURE__ */ new Set(), V = [], j = () => y ? N : -p.getTimezoneOffset();
+  function Q(c) {
+    const h = ze(H, c);
     return De(h, h.width);
   }
-  function $() {
+  function I() {
     if (d || !l) return;
-    const a = r.follow === "zenith" && i ? [...je(p, U(), i), r.center[2]] : r.center, { canvasSize: h } = de({ ...r, center: a }, r.width), A = h[0] * h[1], M = A > 0 ? Math.min(s, Math.sqrt(Ye / A)) : s, R = M < s, F = (j) => R ? Math.floor(j * M) : Math.round(j * M);
-    o.width = F(h[0]), o.height = F(h[1]);
-    const C = o.getContext("2d");
-    if (!C) return;
-    He(C, { cfg: r, data: l, center: a, width: r.width, pixelRatio: M });
-    const be = {
+    const c = i.follow === "zenith" && f ? [...Oe(p, j(), f), i.center[2]] : i.center, { canvasSize: h } = pe({ ...i, center: c }, i.width), A = h[0] * h[1], M = A > 0 ? Math.min(s, Math.sqrt(Ke / A)) : s, O = M < s, z = (D) => O ? Math.floor(D * M) : Math.round(D * M);
+    o.width = z(h[0]), o.height = z(h[1]);
+    const _ = o.getContext("2d");
+    if (!_) return;
+    Xe(_, { cfg: i, data: l, center: c, width: i.width, pixelRatio: M });
+    const Me = {
       canvas: o,
       toDataURL: () => o.toDataURL("image/png"),
-      toBlob: () => new Promise((j, V) => {
-        o.toBlob((Q) => Q ? j(Q) : V(new Error("toBlob returned null")), "image/png");
+      toBlob: () => new Promise((D, W) => {
+        o.toBlob((ee) => ee ? D(ee) : W(new Error("toBlob returned null")), "image/png");
       })
     };
-    for (const j of [...S])
+    for (const D of [...S])
       try {
-        j(be);
-      } catch (V) {
+        D(Me);
+      } catch (W) {
         queueMicrotask(() => {
-          throw V;
+          throw W;
         });
       }
   }
-  async function v() {
-    const a = r.stars.data, h = a !== c, A = w;
-    c = a, k = Date.now();
+  async function $() {
+    const c = i.stars.data, h = c !== a, A = w;
+    a = c, T = Date.now();
     try {
-      const M = await Ee(t.dataUrl, a);
-      return c !== a ? !1 : (l = M, u = M.failed.length === 0, w = [...M.failed], h || A.some((R) => !M.failed.includes(R)));
+      const M = await Le(t.dataUrl, c);
+      return a !== c ? !1 : (l = M, m = M.failed.length === 0, w = [...M.failed], h || A.some((O) => !M.failed.includes(O)));
     } catch {
-      c === a && (u = !1);
+      a === c && (m = !1);
       const M = t.dataUrl.endsWith("/") ? t.dataUrl : t.dataUrl + "/";
-      return l ??= { stars: [], constellations: [], lines: [], mw: { type: "FeatureCollection", features: [] }, mwBackground: { type: "FeatureCollection", features: [] }, failed: [M + a] }, w = [...l.failed], !1;
+      return l ??= { stars: [], constellations: [], lines: [], mw: { type: "FeatureCollection", features: [] }, mwBackground: { type: "FeatureCollection", features: [] }, failed: [M + c] }, w = [...l.failed], !1;
     }
   }
-  function _(a) {
+  function v(c) {
     if (!d) {
-      if (!m) {
-        G.push(a);
+      if (!u) {
+        V.push(c);
         return;
       }
-      a(), $();
+      c(), I();
     }
   }
+  const x = (async () => {
+    if (await $(), !d) {
+      for (const c of V.splice(0)) c();
+      i.stars.data !== a && await $(), !d && (u = !0, I());
+    }
+  })();
   return {
-    ready: (async () => {
-      if (await v(), !d) {
-        for (const a of G.splice(0)) a();
-        r.stars.data !== c && await v(), !d && (m = !0, $());
-      }
-    })(),
+    ready: x,
     get timezone() {
-      return U();
+      return j();
     },
     get zoneName() {
-      return T;
+      return k;
     },
     get failed() {
       return w;
     },
-    setConfig(a) {
-      "geopos" in a && b++, _(() => {
-        f = ge(f, a), r = Z(f), "geopos" in a && (a.geopos === null || a.geopos === void 0 ? i = null : Array.isArray(a.geopos) && (i = I(a.geopos[0], a.geopos[1]) ?? i)), m && r.stars.data !== c ? v().then((h) => {
-          h && $();
-        }) : m && !u && Date.now() - k >= Je && v().then((h) => {
-          h && $();
+    setConfig(c) {
+      "geopos" in c && g++, v(() => {
+        r = we(r, c), i = Q(r), "geopos" in c && (c.geopos === null || c.geopos === void 0 ? f = null : Array.isArray(c.geopos) && (f = L(c.geopos[0], c.geopos[1]) ?? f)), u && i.stars.data !== a ? $().then((h) => {
+          h && I();
+        }) : u && !m && Date.now() - T >= Ze && $().then((h) => {
+          h && I();
         });
       });
     },
-    async setLocation(a, h, A) {
-      if (d) return U();
-      const M = ++b;
+    async setLocation(c, h, A) {
+      if (d) return j();
+      const M = ++g;
       if (typeof A == "number" && Number.isFinite(A))
-        return y++, _(() => {
-          N = A, g = !0, T = null, i = I(a, h) ?? i;
+        return b++, v(() => {
+          N = A, y = !0, k = null, f = L(c, h) ?? f;
         }), A;
-      const R = y, F = await ye(a, h, p, t.timezoneKey);
-      if (M !== b || d) return U();
-      const C = () => (F.zoneName ? le(F.zoneName, p) : null) ?? F.offset;
-      return _(() => {
-        i = I(a, h) ?? i, y === R && (T = F.zoneName, N = C(), g = !0);
-      }), y === R ? C() : U();
+      const O = b, z = await ge(c, h, p, t.timezoneKey);
+      if (M !== g || d) return j();
+      const _ = () => (z.zoneName ? ce(z.zoneName, p) : null) ?? z.offset;
+      return v(() => {
+        f = L(c, h) ?? f, b === O && (k = z.zoneName, N = _(), y = !0);
+      }), u || await x, j();
     },
-    setDate(a, h) {
-      typeof h == "number" && Number.isFinite(h) && y++, _(() => {
-        if (p = new Date(a.getTime()), typeof h == "number" && Number.isFinite(h))
-          N = h, g = !0, T = null;
-        else if (T) {
-          const A = le(T, p);
+    setDate(c, h) {
+      typeof h == "number" && Number.isFinite(h) && b++, v(() => {
+        if (p = new Date(c.getTime()), typeof h == "number" && Number.isFinite(h))
+          N = h, y = !0, k = null;
+        else if (k) {
+          const A = ce(k, p);
           A !== null && (N = A);
         }
       });
     },
-    onDraw(a) {
-      return S.add(a), () => {
-        S.delete(a);
+    onDraw(c) {
+      return S.add(c), () => {
+        S.delete(c);
       };
     },
     destroy() {
-      d = !0, o.width = 0, o.height = 0, S.clear(), G.length = 0;
+      d = !0, o.width = 0, o.height = 0, S.clear(), V.length = 0;
     }
   };
 }
 export {
-  et as createStarMap,
-  xe as lookupTimezone,
-  ye as lookupZone,
-  le as zoneOffset
+  tt as createStarMap,
+  et as lookupTimezone,
+  ge as lookupZone,
+  ce as zoneOffset
 };

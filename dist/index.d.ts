@@ -44,7 +44,9 @@ export declare interface StarMap {
     /**
      * IANA zone name (e.g. "America/New_York") from the latest location lookup, or null when none was
      * returned (sea fallback, no key, error) or an explicit `tz` was given since. While it is set,
-     * `timezone` is recomputed for every `setDate` date (DST and historical rules) with no extra request.
+     * `timezone` is recomputed for every `setDate` date (DST and historical rules) with no extra request. If the browser does not know the zone, `setDate` keeps the previous offset.
+     * `setConfig({ geopos })` does not change it (the offset keeps following the old zone until the next
+     * `setLocation`). Pass an explicit `tz` only to restore a saved design: it clears the zone name.
      */
     readonly zoneName: string | null;
     /**
@@ -166,16 +168,19 @@ export declare interface TextStyle {
 }
 
 /**
- * UTC offset in minutes (east positive) of the IANA zone `zoneName` for the wall-clock time
+ * UTC offset in whole minutes (east positive) of the IANA zone `zoneName` for the wall-clock time
  * `wallClock`, read with the local getters (the convention `zenith` uses) and interpreted in that
- * zone, so DST and historical rules apply. Independent of the browser's own zone. Returns null
- * for an unknown zone.
+ * zone, so DST and historical rules apply. Independent of the browser's own zone.
  *
- * Two passes: the wall clock taken as UTC gives a first offset, which gives an instant whose
- * offset is returned. A time skipped by a spring-forward gap resolves to the offset in force
- * after the change (02:30 on the NY change day is 03:30 EDT, -240); an ambiguous time repeated
- * by a fall-back overlap resolves to the first occurrence, the daylight offset (01:30 on the NY
- * change day, -240).
+ * - Returns null for an unknown zone (a browser without it) or an implausible offset (> 24 h).
+ * - Rounded to whole minutes: historical local mean time has seconds (America/New_York in 1850 is
+ *   -296.03 min, returned as -296), and the server renderer only takes integer minutes.
+ * - A time skipped by a spring-forward gap resolves to the offset before the change (the wall time
+ *   moves forward: 02:30 on the NY change day is 03:30 EDT, -300). A time repeated by a fall-back
+ *   overlap resolves to the first, earlier occurrence (01:30 on the NY change day is EDT, -240).
+ *   Same in both hemispheres (Temporal's "compatible" rule).
+ * - Years 0-99 are real years (not 19xx); years <= 0 use the proleptic Gregorian calendar with
+ *   year 0 = 1 BC, so they give the zone's local mean time offset or null.
  */
 export declare function zoneOffset(zoneName: string, wallClock: Date): number | null;
 
