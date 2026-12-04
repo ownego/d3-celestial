@@ -31,6 +31,7 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
   let cfg: StarMapConfig = buildConfig(input);
   let data: StarData | null = null;
   let dataFile = '';
+  let dataOk = false; // the last load of `dataFile` had no failed file: otherwise the next setConfig retries it
   let geopos: [number, number] | null = Array.isArray(configInput.geopos) ? ([...configInput.geopos] as [number, number]) : null;
   let date = new Date();
   // Until a zone is given (explicitly or by a lookup) the browser's offset at `date` is used.
@@ -78,8 +79,9 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
     dataFile = file;
     try {
       const loaded = await loadData(options.dataUrl, file);
-      if (dataFile === file) data = loaded; // a newer reload wins
+      if (dataFile === file) { data = loaded; dataOk = loaded.failed.length === 0; } // a newer reload wins
     } catch {
+      if (dataFile === file) dataOk = false;
       data ??= { stars: [], constellations: [], lines: [], mw: { type: 'FeatureCollection', features: [] }, mwBackground: { type: 'FeatureCollection', features: [] }, failed: [options.dataUrl + file] };
     }
   }
@@ -109,8 +111,9 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
       apply(() => {
         input = deepMerge(input, partial as Obj);
         cfg = buildConfig(input);
+        if ('geopos' in partial) locSeq++; // supersedes a pending lookup, like an explicit zone
         if ('geopos' in partial) geopos = Array.isArray(partial.geopos) ? ([...partial.geopos] as [number, number]) : null;
-        if (isReady && cfg.stars.data !== dataFile) {
+        if (isReady && (cfg.stars.data !== dataFile || !dataOk)) {
           // The file changed: draw now with the old data, and again once the new file is loaded.
           void reload().then(render);
         }

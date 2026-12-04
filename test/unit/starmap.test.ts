@@ -1,5 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createStarMap } from '../../src/index';
+const origToBlob = HTMLCanvasElement.prototype.toBlob;
+afterEach(() => { HTMLCanvasElement.prototype.toBlob = origToBlob; });
 beforeEach(() => {
   const fc = { type: 'FeatureCollection', features: [] };
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => fc })));
@@ -93,15 +95,52 @@ describe('createStarMap races', () => {
     expect(frames.at(-1)!.width).toBe(Math.round(250 + 0.5));
   });
   it('a stars.data change reloads and the final draw uses the new file', async () => {
-    const f = deferredFetch();
-    const m = createStarMap({ width: 200 }, opts);
-    const drawn = vi.fn();
-    m.onDraw(drawn);
+    const star = (id: number) => ({ type: 'Feature', id, properties: { mag: 1, bv: '0.5' }, geometry: { type: 'Point', coordinates: [id, id] } });
+    const files: Record<string, unknown> = {
+      'stars.6.json': { type: 'FeatureCollection', features: [star(1)] },
+      'stars.14.json': { type: 'FeatureCollection', features: [star(1), star(2)] },
+    };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, json: async () => files[String(url).split('/').pop()!] ?? { type: 'FeatureCollection', features: [] } })));
+    let arcs = 0;
+    HTMLCanvasElement.prototype.getContext = (() => new Proxy({}, { get: (_t, k) => () => { if (k === 'arc') arcs++; }, set: () => true })) as any;
+    const m = createStarMap({ width: 200 }, { ...opts, dataUrl: '/stars/' }); // own url: data.ts caches per url
+    const counts: number[] = [];
+    m.onDraw(() => { counts.push(arcs); arcs = 0; });
     await m.ready;
     m.setConfig({ stars: { data: 'stars.14.json' } });
     await flush();
-    expect(f.data.some((u) => u.endsWith('stars.14.json'))).toBe(true);
-    expect(drawn).toHaveBeenCalledTimes(3);
+    expect(counts).toEqual([1, 1, 2]);
+  });
+  it('setConfig geopos supersedes a pending lookup', async () => {
+    const f = deferredFetch();
+    const m = createStarMap({ width: 200 }, opts);
+    await m.ready;
+    const p = m.setLocation(1, 1);
+    m.setConfig({ geopos: [50, 100] });
+    const before = m.timezone;
+    f.tz[0]!(3600);
+    expect(await p).toBe(before);
+    expect(m.timezone).toBe(before);
+  });
+  it('a failed stars.data reload is retried by the next setConfig with the same file', async () => {
+    let fail = false;
+    const fc = { type: 'FeatureCollection', features: [] };
+    const f = vi.fn(async (url: string) => {
+      if (fail && String(url).endsWith('stars.14.json')) throw new Error('net');
+      return { ok: true, json: async () => fc };
+    });
+    vi.stubGlobal('fetch', f);
+    const m = createStarMap({ width: 200 }, { ...opts, dataUrl: '/retry/' }); // own url: data.ts caches per url
+    await m.ready;
+    fail = true;
+    m.setConfig({ stars: { data: 'stars.14.json' } });
+    await flush();
+    const calls = () => f.mock.calls.filter((c) => String(c[0]).endsWith('stars.14.json')).length;
+    expect(calls()).toBe(1);
+    fail = false;
+    m.setConfig({ stars: { data: 'stars.14.json' } });
+    await flush();
+    expect(calls()).toBe(2);
   });
   it('destroy during a pending load or lookup draws nothing and rejects nothing', async () => {
     const f = deferredFetch();
