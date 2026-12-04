@@ -1,6 +1,6 @@
 import { geoProjection as Ae, geoDistance as Ne, geoPath as Se, geoGraticule as ke } from "d3-geo";
 import { geoAiryRaw as Te } from "d3-geo-projection";
-const U = "'Lucida Sans Unicode', 'DejaVu Sans', Helvetica, Arial, sans-serif", H = {
+const U = "'Lucida Sans Unicode', 'DejaVu Sans', Helvetica, Arial, sans-serif", V = {
   width: 0,
   // :9
   projection: "airy",
@@ -83,7 +83,7 @@ function te(e, t) {
   return t.map((s, o) => typeof n[o] == "number" ? n[o] : s);
 }
 function Fe(e) {
-  e.stars.size = e.stars.size || H.stars.size, e.stars.exponent = e.stars.exponent || H.stars.exponent, e.center = te(e.center, H.center), Array.isArray(e.geopos) && (e.geopos = te(e.geopos, [0, 0])), e.transform = "equatorial", e.constellations.namesType || (e.constellations.namesType = "desig"), e.constellations.namesType === "latin" && (e.constellations.namesType = "la"), e.constellations.namesType === "iau" && (e.constellations.namesType = "name");
+  e.stars.size = e.stars.size || V.stars.size, e.stars.exponent = e.stars.exponent || V.stars.exponent, e.center = te(e.center, V.center), Array.isArray(e.geopos) && (e.geopos = te(e.geopos, [0, 0])), e.transform = "equatorial", e.constellations.namesType || (e.constellations.namesType = "desig"), e.constellations.namesType === "latin" && (e.constellations.namesType = "la"), e.constellations.namesType === "iau" && (e.constellations.namesType = "name");
   const t = e.constellations.nameStyle;
   t.font = R(t.font), t.opacity = R(t.opacity), t.fill = R(t.fill);
   const n = e.constellations.lineStyle;
@@ -137,14 +137,14 @@ function Oe(e, t, n) {
   const s = L(n[0], n[1]) ?? n, o = new Date(he(e) - t * 6e4);
   return je(o, [90, 0], s);
 }
-const q = { arg: Math.PI / 2, scale: 360, ratio: 1 };
+const G = { arg: Math.PI / 2, scale: 360, ratio: 1 };
 function pe(e, t) {
-  const n = Te(q.arg), s = (p, y) => n(-p, y);
+  const n = Te(G.arg), s = (p, y) => n(-p, y);
   s.invert = (p, y) => {
     const N = n.invert(p, y);
     return [-N[0], N[1]];
   };
-  const o = e.background.width, r = typeof o == "number" && !Number.isNaN(o) ? t + o : t, i = Math.round(r / q.ratio), a = (e.lines.graticule.lat.pos[0] === "outline" ? q.scale - 2 : q.scale) * t / 1024, [m, f, w] = e.center;
+  const o = e.background.width, r = typeof o == "number" && !Number.isNaN(o) ? t + o : t, i = Math.round(r / G.ratio), a = (e.lines.graticule.lat.pos[0] === "outline" ? G.scale - 2 : G.scale) * t / 1024, [m, f, w] = e.center;
   return { projection: Ae(s).rotate([-m, -f, w]).translate([r / 2, i / 2]).scale(a).clipAngle(90), canvasSize: [r, i] };
 }
 function X(e, t) {
@@ -235,12 +235,12 @@ function $e(e, t, n) {
     }
   return e.textAlign = s, e.textBaseline = o, t;
 }
-const ie = ["#ff4700", "#ff4b00", "#ff4f00", "#ff5300", "#ff5600", "#ff5900", "#ff5b00", "#ff5d00", "#ff6000", "#ff6300", "#ff6500", "#ff6700", "#ff6900", "#ff6b00", "#ff6d00", "#ff7000", "#ff7300", "#ff7500", "#ff7800", "#ff7a00", "#ff7c00", "#ff7e00", "#ff8100", "#ff8300", "#ff8506", "#ff870a", "#ff8912", "#ff8b1a", "#ff8e21", "#ff9127", "#ff932c", "#ff9631", "#ff9836", "#ff9a3c", "#ff9d3f", "#ffa148", "#ffa34b", "#ffa54f", "#ffa753", "#ffa957", "#ffab5a", "#ffad5e", "#ffb165", "#ffb269", "#ffb46b", "#ffb872", "#ffb975", "#ffbb78", "#ffbe7e", "#ffc184", "#ffc489", "#ffc78f", "#ffc892", "#ffc994", "#ffcc99", "#ffce9f", "#ffd1a3", "#ffd3a8", "#ffd5ad", "#ffd7b1", "#ffd9b6", "#ffdbba", "#ffddbe", "#ffdfc2", "#ffe1c6", "#ffe3ca", "#ffe4ce", "#ffe8d5", "#ffe9d9", "#ffebdc", "#ffece0", "#ffefe6", "#fff0e9", "#fff2ec", "#fff4f2", "#fff5f5", "#fff6f8", "#fff9fd", "#fef9ff", "#f9f6ff", "#f6f4ff", "#f3f2ff", "#eff0ff", "#ebeeff", "#e9edff", "#e6ebff", "#e3e9ff", "#e0e7ff", "#dee6ff", "#dce5ff", "#d9e3ff", "#d7e2ff", "#d3e0ff", "#c9d9ff", "#bfd3ff", "#b7ceff", "#afc9ff", "#a9c5ff", "#a4c2ff", "#9fbfff", "#9bbcff"], fe = 3.347, ve = -0.335;
+const ie = ["#ff4700", "#ff4b00", "#ff4f00", "#ff5300", "#ff5600", "#ff5900", "#ff5b00", "#ff5d00", "#ff6000", "#ff6300", "#ff6500", "#ff6700", "#ff6900", "#ff6b00", "#ff6d00", "#ff7000", "#ff7300", "#ff7500", "#ff7800", "#ff7a00", "#ff7c00", "#ff7e00", "#ff8100", "#ff8300", "#ff8506", "#ff870a", "#ff8912", "#ff8b1a", "#ff8e21", "#ff9127", "#ff932c", "#ff9631", "#ff9836", "#ff9a3c", "#ff9d3f", "#ffa148", "#ffa34b", "#ffa54f", "#ffa753", "#ffa957", "#ffab5a", "#ffad5e", "#ffb165", "#ffb269", "#ffb46b", "#ffb872", "#ffb975", "#ffbb78", "#ffbe7e", "#ffc184", "#ffc489", "#ffc78f", "#ffc892", "#ffc994", "#ffcc99", "#ffce9f", "#ffd1a3", "#ffd3a8", "#ffd5ad", "#ffd7b1", "#ffd9b6", "#ffdbba", "#ffddbe", "#ffdfc2", "#ffe1c6", "#ffe3ca", "#ffe4ce", "#ffe8d5", "#ffe9d9", "#ffebdc", "#ffece0", "#ffefe6", "#fff0e9", "#fff2ec", "#fff4f2", "#fff5f5", "#fff6f8", "#fff9fd", "#fef9ff", "#f9f6ff", "#f6f4ff", "#f3f2ff", "#eff0ff", "#ebeeff", "#e9edff", "#e6ebff", "#e3e9ff", "#e0e7ff", "#dee6ff", "#dce5ff", "#d9e3ff", "#d7e2ff", "#d3e0ff", "#c9d9ff", "#bfd3ff", "#b7ceff", "#afc9ff", "#a9c5ff", "#a4c2ff", "#9fbfff", "#9bbcff"], ae = 3.347, ve = -0.335;
 function _e(e) {
-  const t = ie.length, n = Math.max(0, Math.min(t - 1, Math.floor(t / (ve - fe) * (e - fe))));
+  const t = ie.length, n = Math.max(0, Math.min(t - 1, Math.floor(t / (ve - ae) * (e - ae))));
   return ie[n];
 }
-const ae = [16, 16], qe = ke().stepMinor([15, 10]), Ge = qe(), He = (e) => e != null && typeof e != "boolean" && e !== "" && !Number.isNaN(parseFloat(String(e))) && Number.isFinite(Number(e));
+const fe = [16, 16], qe = ke().stepMinor([15, 10]), Ge = qe(), He = (e) => e != null && typeof e != "boolean" && e !== "" && !Number.isNaN(parseFloat(String(e))) && Number.isFinite(Number(e));
 function P(e, t, n, s) {
   const o = s === "equatorial" && e === "lon" ? "ra" : e, [r, i, l] = o === "ra" ? [0, 23, 1] : o === "lon" ? [0, 350, 10] : [-80, 80, 10], a = [];
   for (let m = r; m <= i; m += l) {
@@ -273,7 +273,7 @@ function Xe(e, t) {
   };
   e.setTransform(r, 0, 0, r, 0, 0);
   const w = 1, T = i.stars.size, p = i.stars.exponent;
-  e.clearRect(0, 0, a[0] + ae[0], a[1] + ae[1]);
+  e.clearRect(0, 0, a[0] + fe[0], a[1] + fe[1]);
   const y = Ue(l), N = (u) => {
     E(e, i.background), y.forEach(([d, g], b) => b === 0 ? e.moveTo(d, g) : e.lineTo(d, g)), e.closePath(), u ? (e.globalAlpha = 1, e.stroke()) : e.fill();
   };
@@ -373,7 +373,7 @@ function Je(e) {
   }
   return K.set(e, t), t;
 }
-function G(e, t) {
+function H(e, t) {
   const n = {};
   let s = !1;
   for (const r of e.formatToParts(new Date(t)))
@@ -387,7 +387,7 @@ function ce(e, t) {
   const s = he(t);
   if (!Number.isFinite(s)) return null;
   try {
-    const o = G(n, s - 864e5), r = G(n, s + 864e5), i = G(n, s - o * 6e4) === o, l = G(n, s - r * 6e4) === r, a = Math.round(i ? o : l ? r : o);
+    const o = H(n, s - 864e5), r = H(n, s + 864e5), i = H(n, s - o * 6e4) === o, l = H(n, s - r * 6e4) === r, a = Math.round(i ? o : l ? r : o);
     return Number.isFinite(a) && Math.abs(a) <= 1440 ? a : null;
   } catch {
     return null;
@@ -406,18 +406,18 @@ const Ke = 16e6, Ze = 3e4;
 function tt(e, t) {
   const n = t.pixelRatio ?? (typeof window < "u" ? window.devicePixelRatio : 1), s = typeof n == "number" && Number.isFinite(n) && n > 0 ? n : 1, o = document.createElement("canvas");
   let r = { ...e }, i = Q(r), l = null, a = "", m = !1, f = Array.isArray(e.geopos) ? L(e.geopos[0], e.geopos[1]) : null, w = [], T = 0, p = /* @__PURE__ */ new Date(), y = !1, N = 0, k = null, u = !1, d = !1, g = 0, b = 0;
-  const S = /* @__PURE__ */ new Set(), V = [], j = () => y ? N : -p.getTimezoneOffset();
+  const S = /* @__PURE__ */ new Set(), I = [], j = () => y ? N : -p.getTimezoneOffset();
   function Q(c) {
-    const h = ze(H, c);
+    const h = ze(V, c);
     return De(h, h.width);
   }
-  function I() {
+  function $() {
     if (d || !l) return;
     const c = i.follow === "zenith" && f ? [...Oe(p, j(), f), i.center[2]] : i.center, { canvasSize: h } = pe({ ...i, center: c }, i.width), A = h[0] * h[1], M = A > 0 ? Math.min(s, Math.sqrt(Ke / A)) : s, O = M < s, z = (D) => O ? Math.floor(D * M) : Math.round(D * M);
     o.width = z(h[0]), o.height = z(h[1]);
-    const _ = o.getContext("2d");
-    if (!_) return;
-    Xe(_, { cfg: i, data: l, center: c, width: i.width, pixelRatio: M });
+    const q = o.getContext("2d");
+    if (!q) return;
+    Xe(q, { cfg: i, data: l, center: c, width: i.width, pixelRatio: M });
     const Me = {
       canvas: o,
       toDataURL: () => o.toDataURL("image/png"),
@@ -434,7 +434,7 @@ function tt(e, t) {
         });
       }
   }
-  async function $() {
+  async function v() {
     const c = i.stars.data, h = c !== a, A = w;
     a = c, T = Date.now();
     try {
@@ -446,19 +446,23 @@ function tt(e, t) {
       return l ??= { stars: [], constellations: [], lines: [], mw: { type: "FeatureCollection", features: [] }, mwBackground: { type: "FeatureCollection", features: [] }, failed: [M + c] }, w = [...l.failed], !1;
     }
   }
-  function v(c) {
+  function _(c) {
     if (!d) {
       if (!u) {
-        V.push(c);
+        I.push(c);
         return;
       }
-      c(), I();
+      c(), $();
     }
   }
   const x = (async () => {
-    if (await $(), !d) {
-      for (const c of V.splice(0)) c();
-      i.stars.data !== a && await $(), !d && (u = !0, I());
+    if (await v(), !d) {
+      for (; ; ) {
+        for (const c of I.splice(0)) c();
+        if (i.stars.data !== a && await v(), d) return;
+        if (I.length === 0 && i.stars.data === a) break;
+      }
+      u = !0, $();
     }
   })();
   return {
@@ -473,11 +477,11 @@ function tt(e, t) {
       return w;
     },
     setConfig(c) {
-      "geopos" in c && g++, v(() => {
-        r = we(r, c), i = Q(r), "geopos" in c && (c.geopos === null || c.geopos === void 0 ? f = null : Array.isArray(c.geopos) && (f = L(c.geopos[0], c.geopos[1]) ?? f)), u && i.stars.data !== a ? $().then((h) => {
-          h && I();
-        }) : u && !m && Date.now() - T >= Ze && $().then((h) => {
-          h && I();
+      "geopos" in c && g++, _(() => {
+        r = we(r, c), i = Q(r), "geopos" in c && (c.geopos === null || c.geopos === void 0 ? f = null : Array.isArray(c.geopos) && (f = L(c.geopos[0], c.geopos[1]) ?? f)), u && i.stars.data !== a ? v().then((h) => {
+          h && $();
+        }) : u && !m && Date.now() - T >= Ze && v().then((h) => {
+          h && $();
         });
       });
     },
@@ -485,18 +489,18 @@ function tt(e, t) {
       if (d) return j();
       const M = ++g;
       if (typeof A == "number" && Number.isFinite(A))
-        return b++, v(() => {
+        return b++, _(() => {
           N = A, y = !0, k = null, f = L(c, h) ?? f;
         }), A;
       const O = b, z = await ge(c, h, p, t.timezoneKey);
       if (M !== g || d) return j();
-      const _ = () => (z.zoneName ? ce(z.zoneName, p) : null) ?? z.offset;
-      return v(() => {
-        f = L(c, h) ?? f, b === O && (k = z.zoneName, N = _(), y = !0);
+      const q = () => (z.zoneName ? ce(z.zoneName, p) : null) ?? z.offset;
+      return _(() => {
+        f = L(c, h) ?? f, b === O && (k = z.zoneName, N = q(), y = !0);
       }), u || await x, j();
     },
     setDate(c, h) {
-      typeof h == "number" && Number.isFinite(h) && b++, v(() => {
+      typeof h == "number" && Number.isFinite(h) && b++, _(() => {
         if (p = new Date(c.getTime()), typeof h == "number" && Number.isFinite(h))
           N = h, y = !0, k = null;
         else if (k) {
@@ -511,7 +515,7 @@ function tt(e, t) {
       };
     },
     destroy() {
-      d = !0, o.width = 0, o.height = 0, S.clear(), V.length = 0;
+      d = !0, o.width = 0, o.height = 0, S.clear(), I.length = 0;
     }
   };
 }
