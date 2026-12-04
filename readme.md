@@ -20,17 +20,20 @@ map.destroy();
 
 `config` is a `StarMapConfigInput` (a deep partial of `StarMapConfig`); see `src/types.ts` for the full types. `lookupTimezone` is also exported.
 
-Options: `dataUrl` (where the data files are served), `timezoneKey` (optional timezonedb key for lookups), `pixelRatio` (optional; clamped to a safe range).
+Options: `dataUrl` (where the data files are served; a missing trailing slash is added), `timezoneKey` (optional timezonedb key for lookups), `pixelRatio` (optional, default `window.devicePixelRatio`). The effective ratio is `min(pixelRatio, sqrt(16e6 / (cssWidth * cssHeight)))`: the canvas backing store is kept at or under 16,000,000 pixels because iOS Safari draws nothing above about 16.7 million. It only drops below 1 when the CSS size alone exceeds the limit.
 
 Behaviour:
 
 - `ready` resolves after the data has loaded and the first draw. It never rejects: a file that fails to load leaves its layer empty.
+- `failed` lists the URLs of the data files that failed in the latest load (empty when all loaded), updated after every load. While a file keeps failing, `setConfig` draws once with the current data and retries the failed files at most once per 30 seconds, redrawing only if the retry loaded something.
 - `timezone` is minutes east of UTC. Until a zone is given or looked up, it is the browser's offset at the current date.
 - `setConfig` merges on top of earlier calls. Changing `stars.data` draws twice: the old data first, then the new file. `geopos` is honoured and sets the position.
 - `setLocation(lat, lng, tz?)` with `tz` uses it directly; without it the zone is looked up (timezonedb, with a fallback). It resolves with the zone in use. A call superseded by a newer `setLocation`, or whose lookup was overtaken by an explicit zone (`setDate`/`setLocation` with `tz`), does not apply its lookup and resolves with the current `timezone`.
 - `setDate(date, tz?)` takes the wall-clock time in the given zone. The sky is computed from wall clock minus the zone, independent of the browser's own time zone (DST and the zenith follow the zone you pass).
-- `onDraw` is called after each draw that happens after subscribing, not for earlier draws. It returns an unsubscribe function.
-- `destroy()` releases the map; the canvas is in memory and nothing is written to globals.
+- `onDraw` is called after each draw that happens after subscribing, not for earlier draws. It returns an unsubscribe function. `frame.canvas` is the same canvas on every draw, redrawn in place: copy it with `toDataURL()`/`toBlob()` inside the callback if you need the frame later. A listener that throws does not break the map: the error is rethrown asynchronously.
+- `destroy()` releases the map and the canvas backing store (it can be called more than once); the canvas is in memory and nothing is written to globals. After it, `setLocation` resolves immediately with the current `timezone`.
+- `timezone` reflects a pending lookup only once it has been applied.
+- A non-finite latitude or longitude is ignored (the previous position is kept) and latitude is clamped to ±89.9999.
 
 ## Data files
 

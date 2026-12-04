@@ -11,6 +11,17 @@ const body = (u: string) => (u.endsWith('mw.json')
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('loadData', () => {
+  it('adds a missing trailing slash to dataUrl and shares the cache with the slashed form', async () => {
+    const fetchMock = vi.fn(async (u: string) => ({ ok: true, status: 200, json: async () => body(u) }));
+    vi.stubGlobal('fetch', fetchMock);
+    await loadData('https://slash/d', 'stars.6.json');
+    expect(fetchMock.mock.calls.map((c) => c[0]).sort()).toEqual([
+      'https://slash/d/constellations.json', 'https://slash/d/constellations.lines.json', 'https://slash/d/mw.json', 'https://slash/d/stars.6.json',
+    ]);
+    await loadData('https://slash/d/', 'stars.6.json');
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
   it('fetches each file once per url and builds the milky way background', async () => {
     const fetchMock = vi.fn(async (u: string) => ({ ok: true, status: 200, json: async () => body(u) }));
     vi.stubGlobal('fetch', fetchMock);

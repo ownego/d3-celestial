@@ -1,4 +1,3 @@
-export type Rgba = string;
 export interface LineStyle { stroke: string; width: number; opacity: number; dash?: number[] }
 export interface FillStyle { fill: string; opacity: number }
 export interface TextStyle { fill: string; font: string; align: CanvasTextAlign; baseline: CanvasTextBaseline; opacity?: number }
@@ -24,14 +23,44 @@ export interface StarMapConfig {
 }
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
 export type StarMapConfigInput = DeepPartial<StarMapConfig> & Record<string, unknown>;
-export interface StarMapOptions { dataUrl: string; timezoneKey?: string; pixelRatio?: number }
-export interface StarMapFrame { canvas: HTMLCanvasElement; toDataURL(): string; toBlob(): Promise<Blob> }
+export interface StarMapOptions {
+  /** Where the data files are served; a missing trailing slash is added. */
+  dataUrl: string;
+  /** Optional timezonedb key for timezone lookups. */
+  timezoneKey?: string;
+  /**
+   * Backing-store pixels per CSS pixel; default `window.devicePixelRatio`. It is lowered when the
+   * canvas would exceed 16,000,000 backing pixels (iOS Safari draws nothing above about 16.7
+   * million): the effective ratio is `min(pixelRatio, sqrt(16e6 / (cssWidth * cssHeight)))`, so it
+   * stays at `pixelRatio` for normal sizes and only goes below 1 when the CSS size alone is over the limit.
+   */
+  pixelRatio?: number;
+}
+export interface StarMapFrame {
+  /** The same canvas on every draw, redrawn in place: copy it (toDataURL/toBlob) inside the callback if you need this frame later. */
+  canvas: HTMLCanvasElement;
+  toDataURL(): string;
+  toBlob(): Promise<Blob>;
+}
 export interface StarMap {
   /** Resolves after the data has loaded and the first draw; never rejects (a failed file leaves its layer empty). */
   readonly ready: Promise<void>;
-  /** Minutes east of UTC. Until a zone is given or looked up, the browser's offset at the current date. */
+  /**
+   * Minutes east of UTC. Until a zone is given or looked up, the browser's offset at the current
+   * date. A zone from a pending lookup shows here only once the lookup has been applied.
+   */
   readonly timezone: number;
-  /** Merges on top of earlier calls. Changing `stars.data` draws twice: old data first, then the new file. `geopos` is honoured (sets the position). */
+  /**
+   * URLs of the data files that failed to load in the latest load (their layers are empty); empty
+   * when all loaded. Updated after every load, including retries.
+   */
+  readonly failed: readonly string[];
+  /**
+   * Merges on top of earlier calls. Changing `stars.data` draws twice: old data first, then the new file.
+   * While a file keeps failing, setConfig draws once with the current data and retries the failed
+   * files at most once per 30 seconds, redrawing only if a retry loaded something. `geopos` is
+   * honoured (sets the position; a non-finite value is ignored).
+   */
   setConfig(partial: StarMapConfigInput): void;
   /**
    * Resolves with the zone in use. A call superseded by a newer setLocation, or whose lookup was
@@ -40,7 +69,8 @@ export interface StarMap {
    */
   setLocation(lat: number, lng: number, tz?: number): Promise<number>;
   setDate(date: Date, tz?: number): void;
-  /** Called after each draw that happens after subscribing (not for earlier draws). Returns an unsubscribe function. */
+  /** Called after each draw that happens after subscribing (not for earlier draws). Returns an unsubscribe function. An error thrown by a listener is rethrown asynchronously and does not affect the map or other listeners. */
   onDraw(cb: (frame: StarMapFrame) => void): () => void;
+  /** Releases the map and its canvas backing store. Safe to call more than once; later calls do nothing. */
   destroy(): void;
 }

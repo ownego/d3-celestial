@@ -24,8 +24,13 @@ describe('createStarMap', () => {
     expect(drawsB).toHaveBeenCalledTimes(1);
     expect(drawsA.mock.calls[0]![0].toDataURL()).toMatch(/^data:image\/png/);
     expect(document.body.innerHTML).toBe(before);
+    const cv = drawsA.mock.calls[0]![0].canvas as HTMLCanvasElement;
+    expect(cv.width).toBeGreaterThan(0);
     a.destroy(); a.setDate(new Date());
     expect(drawsA).toHaveBeenCalledTimes(2);
+    expect(cv.width).toBe(0); expect(cv.height).toBe(0);
+    a.destroy(); // idempotent
+    expect(cv.width).toBe(0);
   });
 });
 
@@ -143,6 +148,7 @@ describe('createStarMap races', () => {
     vi.stubGlobal('fetch', f);
     const m = createStarMap({ width: 200 }, { ...opts, dataUrl: '/retry/' }); // own url: data.ts caches per url
     await m.ready;
+    vi.useFakeTimers({ toFake: ['Date'] });
     fail = true;
     m.setConfig({ stars: { data: 'stars.14.json' } });
     await flush();
@@ -151,7 +157,13 @@ describe('createStarMap races', () => {
     fail = false;
     m.setConfig({ stars: { data: 'stars.14.json' } });
     await flush();
+    expect(calls()).toBe(1); // inside the 30 s retry window
+    vi.setSystemTime(Date.now() + 31_000);
+    m.setConfig({ stars: { data: 'stars.14.json' } });
+    await flush();
     expect(calls()).toBe(2);
+    expect(m.failed).toEqual([]);
+    vi.useRealTimers();
   });
   it('destroy during a pending load or lookup draws nothing and rejects nothing', async () => {
     const f = deferredFetch();
@@ -179,5 +191,82 @@ describe('createStarMap races', () => {
     await expect(drawn.mock.calls[0]![0].toBlob()).rejects.toThrow('toBlob returned null');
     m.setConfig({ geopos: [10, 20] });
     expect(drawn).toHaveBeenCalledTimes(2);
+  });
+  it('does not draw twice per setConfig while a file keeps failing, and retries at most every 30 s', async () => {
+    const fc = { type: 'FeatureCollection', features: [] };
+    const f = vi.fn(async (url: string) => {
+      if (String(url).endsWith('mw.json')) throw new Error('net');
+      return { ok: true, json: async () => fc };
+    });
+    vi.stubGlobal('fetch', f);
+    const m = createStarMap({ width: 200 }, { ...opts, dataUrl: '/failing' });
+    await m.ready;
+    expect(m.failed).toEqual(['/failing/mw.json']);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const draws = vi.fn(); m.onDraw(draws);
+    const mw = () => f.mock.calls.filter((c) => String(c[0]).endsWith('mw.json')).length;
+    const before = mw();
+    m.setConfig({ stars: { limit: 3 } });
+    m.setConfig({ stars: { limit: 4 } });
+    await flush();
+    expect(draws).toHaveBeenCalledTimes(2); // one per call
+    expect(mw()).toBe(before);
+    vi.setSystemTime(Date.now() + 31_000);
+    m.setConfig({ stars: { limit: 5 } });
+    await flush();
+    expect(mw()).toBe(before + 1);
+    expect(draws).toHaveBeenCalledTimes(3); // retry still failing: no second draw
+    vi.useRealTimers();
+  });
+  it('a throwing onDraw listener does not break the map, other listeners or ready', async () => {
+    deferredFetch();
+    const thrown: unknown[] = [];
+    const h = (e: unknown) => { thrown.push(e); };
+    (globalThis as any).process.on('uncaughtException', h);
+    const m = createStarMap({ width: 200 }, opts);
+    const ok = vi.fn();
+    m.onDraw(() => { throw new Error('boom'); });
+    m.onDraw(ok);
+    await m.ready;
+    m.setConfig({ stars: { limit: 3 } });
+    m.setDate(new Date());
+    await flush();
+    (globalThis as any).process.off('uncaughtException', h);
+    expect(ok).toHaveBeenCalledTimes(3);
+    expect(thrown.length).toBe(3);
+  });
+  it('setLocation after destroy returns the current timezone without a lookup', async () => {
+    const f = deferredFetch();
+    const m = createStarMap({ width: 200 }, opts);
+    await m.ready;
+    m.destroy();
+    const calls = (globalThis.fetch as any).mock.calls.length;
+    expect(await m.setLocation(1, 1)).toBe(m.timezone);
+    expect((globalThis.fetch as any).mock.calls.length).toBe(calls);
+    expect(f.tz.length).toBe(0);
+  });
+  it('keeps the backing store under 16 Mpx by lowering the pixel ratio', async () => {
+    deferredFetch();
+    const m = createStarMap({ width: 1400 }, { ...opts, pixelRatio: 3 });
+    const frames: HTMLCanvasElement[] = [];
+    m.onDraw((fr) => frames.push(fr.canvas));
+    await m.ready;
+    m.setConfig({ width: 1400 });
+    const c = frames.at(-1)!;
+    expect(c.width * c.height).toBeLessThanOrEqual(16_000_000);
+    expect(c.width).toBeGreaterThan(1400); // still above ratio 1
+    const small = createStarMap({ width: 300 }, { ...opts, pixelRatio: 2 });
+    let sc: HTMLCanvasElement | null = null;
+    small.onDraw((fr) => { sc = fr.canvas; });
+    await small.ready; small.setConfig({ width: 300 });
+    expect(sc!.width).toBeGreaterThanOrEqual(600);
+  });
+  it('ignores a non-finite setLocation and still draws', async () => {
+    deferredFetch();
+    const m = createStarMap({ width: 200, geopos: [10, 20] }, opts);
+    const d = vi.fn(); m.onDraw(d);
+    await m.ready;
+    expect(await m.setLocation(NaN, 5, 60)).toBe(60);
+    expect(d).toHaveBeenCalledTimes(2);
   });
 });

@@ -33,9 +33,21 @@ function horizontalInverse(dt: Date, hor: [number, number], loc: [number, number
   const lat = loc[0] * deg2rad;
   const dec = Math.asin(Math.sin(alt) * Math.sin(lat) + Math.cos(alt) * Math.cos(lat) * Math.cos(az));
   // the old code rounds the cosine to 6 decimals (toFixed) before acos
-  const cosHa = Number(((Math.sin(alt) - Math.sin(dec) * Math.sin(lat)) / (Math.cos(dec) * Math.cos(lat))).toFixed(6));
+  const cosHaRaw = Number(((Math.sin(alt) - Math.sin(dec) * Math.sin(lat)) / (Math.cos(dec) * Math.cos(lat))).toFixed(6));
+  const cosHa = Math.max(-1, Math.min(1, cosHaRaw)); // rounding near the poles can leave the acos domain
   const ha = Math.acos(cosHa) / deg2rad;
   return [getMST(dt, loc[1]) - ha, dec / deg2rad];
+}
+
+const MAX_LAT = 89.9999;
+
+/**
+ * A usable [lat, lng] pair: latitude clamped to +-89.9999 (the zenith maths divides by cos(lat)),
+ * or null when either value is not a finite number.
+ */
+export function cleanGeopos(lat: unknown, lng: unknown): [number, number] | null {
+  if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return [Math.max(-MAX_LAT, Math.min(MAX_LAT, lat)), lng];
 }
 
 /**
@@ -49,11 +61,12 @@ function horizontalInverse(dt: Date, hor: [number, number], loc: [number, number
  * from its offset at `date`).
  */
 export function zenith(date: Date, tzMinutes: number, geopos: [number, number]): [number, number] {
+  const pos = cleanGeopos(geopos[0], geopos[1]) ?? geopos;
   const wallAsUtc = Date.UTC(
     date.getFullYear(), date.getMonth(), date.getDate(),
     date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds(),
   );
   const instant = new Date(wallAsUtc - tzMinutes * 60000);
   // getPoint(..., "equatorial") is the identity (no euler angles for equatorial, get.js:5 / transform.js:18)
-  return horizontalInverse(instant, [90, 0], geopos);
+  return horizontalInverse(instant, [90, 0], pos);
 }

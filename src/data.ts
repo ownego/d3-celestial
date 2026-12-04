@@ -51,7 +51,8 @@ function mwBackground(mw: FeatureCollection): FeatureCollection {
  * empty layer and is listed in `failed`; the other layers load normally.
  */
 export async function loadData(dataUrl: string, starsFile: string): Promise<StarData> {
-  const urls = ['mw.json', 'constellations.json', 'constellations.lines.json', starsFile].map((f) => dataUrl + f);
+  const base = dataUrl.endsWith('/') ? dataUrl : dataUrl + '/';
+  const urls = ['mw.json', 'constellations.json', 'constellations.lines.json', starsFile].map((f) => base + f);
   const settled = await Promise.allSettled(urls.map(loadJson));
   const failed: string[] = [];
   const [mw, con, conl, st] = settled.map((r, i) => {

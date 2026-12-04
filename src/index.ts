@@ -1,5 +1,5 @@
 import { DEFAULTS, mergeConfig, ratioTransform } from './config';
-import { zenith } from './astro';
+import { zenith, cleanGeopos } from './astro';
 import { createProjection } from './geo';
 import { loadData, type StarData } from './data';
 import { draw } from './draw';
@@ -23,6 +23,9 @@ function deepMerge(a: Obj, b: Obj): Obj {
   return out;
 }
 
+const MAX_BACKING_PIXELS = 16_000_000; // iOS Safari draws nothing above about 16.7 million
+const RETRY_MS = 30_000; // failed data files are retried at most this often
+
 export function createStarMap(configInput: StarMapConfigInput, options: StarMapOptions): StarMap {
   const pr = options.pixelRatio ?? (typeof window !== 'undefined' ? window.devicePixelRatio : 1);
   const pixelRatio = typeof pr === 'number' && Number.isFinite(pr) && pr > 0 ? pr : 1;
@@ -32,7 +35,9 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
   let data: StarData | null = null;
   let dataFile = '';
   let dataOk = false; // the last load of `dataFile` had no failed file: otherwise the next setConfig retries it
-  let geopos: [number, number] | null = Array.isArray(configInput.geopos) ? ([...configInput.geopos] as [number, number]) : null;
+  let geopos: [number, number] | null = Array.isArray(configInput.geopos) ? cleanGeopos(configInput.geopos[0], configInput.geopos[1]) : null;
+  let failedFiles: string[] = [];
+  let lastReload = 0;
   let date = new Date();
   // Until a zone is given (explicitly or by a lookup) the browser's offset at `date` is used.
   let tzKnown = false;
@@ -58,11 +63,15 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
       ? [...zenith(date, currentTz(), geopos), cfg.center[2]]
       : cfg.center;
     const { canvasSize } = createProjection({ ...cfg, center }, cfg.width);
-    canvas.width = Math.round(canvasSize[0] * pixelRatio);
-    canvas.height = Math.round(canvasSize[1] * pixelRatio);
+    const area = canvasSize[0] * canvasSize[1];
+    const pr = area > 0 ? Math.min(pixelRatio, Math.sqrt(MAX_BACKING_PIXELS / area)) : pixelRatio;
+    const clamp = pr < pixelRatio; // floor when clamped, so rounding cannot push the area over the limit
+    const px = (v: number): number => (clamp ? Math.floor(v * pr) : Math.round(v * pr));
+    canvas.width = px(canvasSize[0]);
+    canvas.height = px(canvasSize[1]);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    draw(ctx, { cfg, data, center, width: cfg.width, pixelRatio });
+    draw(ctx, { cfg, data, center, width: cfg.width, pixelRatio: pr });
     const frame: StarMapFrame = {
       canvas,
       toDataURL: () => canvas.toDataURL('image/png'),
@@ -70,19 +79,33 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
         canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob returned null'))), 'image/png');
       }),
     };
-    for (const cb of [...listeners]) cb(frame);
+    for (const cb of [...listeners]) {
+      try { cb(frame); } catch (e) { queueMicrotask(() => { throw e; }); }
+    }
   }
 
   // Never rejects: when loading throws, the layers stay as they were (empty on the first load).
-  async function reload(): Promise<void> {
+  // Resolves true when the loaded data differs from what was drawn: a different star file, or a
+  // file that was failing and now loaded.
+  async function reload(): Promise<boolean> {
     const file = cfg.stars.data;
+    const fileChanged = file !== dataFile;
+    const before = failedFiles;
     dataFile = file;
+    lastReload = Date.now();
     try {
       const loaded = await loadData(options.dataUrl, file);
-      if (dataFile === file) { data = loaded; dataOk = loaded.failed.length === 0; } // a newer reload wins
+      if (dataFile !== file) return false; // a newer reload wins
+      data = loaded;
+      dataOk = loaded.failed.length === 0;
+      failedFiles = [...loaded.failed];
+      return fileChanged || before.some((u) => !loaded.failed.includes(u));
     } catch {
       if (dataFile === file) dataOk = false;
-      data ??= { stars: [], constellations: [], lines: [], mw: { type: 'FeatureCollection', features: [] }, mwBackground: { type: 'FeatureCollection', features: [] }, failed: [options.dataUrl + file] };
+      const base = options.dataUrl.endsWith('/') ? options.dataUrl : options.dataUrl + '/';
+      data ??= { stars: [], constellations: [], lines: [], mw: { type: 'FeatureCollection', features: [] }, mwBackground: { type: 'FeatureCollection', features: [] }, failed: [base + file] };
+      failedFiles = [...data.failed];
+      return false;
     }
   }
 
@@ -107,30 +130,38 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
   return {
     ready,
     get timezone() { return currentTz(); },
+    get failed() { return failedFiles; },
     setConfig(partial) {
       if ('geopos' in partial) locSeq++; // at call time (not queued): supersedes a pending lookup
       apply(() => {
         input = deepMerge(input, partial as Obj);
         cfg = buildConfig(input);
-        if ('geopos' in partial) geopos = Array.isArray(partial.geopos) ? ([...partial.geopos] as [number, number]) : null;
-        if (isReady && (cfg.stars.data !== dataFile || !dataOk)) {
+        if ('geopos' in partial) {
+          if (partial.geopos === null || partial.geopos === undefined) geopos = null;
+          else if (Array.isArray(partial.geopos)) geopos = cleanGeopos(partial.geopos[0], partial.geopos[1]) ?? geopos;
+        }
+        if (isReady && cfg.stars.data !== dataFile) {
           // The file changed: draw now with the old data, and again once the new file is loaded.
-          void reload().then(render);
+          void reload().then((changed) => { if (changed) render(); });
+        } else if (isReady && !dataOk && Date.now() - lastReload >= RETRY_MS) {
+          // Failed files: draw now with the current data; redraw only if the retry loaded something.
+          void reload().then((changed) => { if (changed) render(); });
         }
       });
     },
     async setLocation(lat, lng, tz) {
+      if (destroyed) return currentTz();
       const seq = ++locSeq;
       if (typeof tz === 'number' && Number.isFinite(tz)) {
         tzWrites++;
-        apply(() => { tzValue = tz; tzKnown = true; geopos = [lat, lng]; });
+        apply(() => { tzValue = tz; tzKnown = true; geopos = cleanGeopos(lat, lng) ?? geopos; });
         return tz;
       }
       const writes = tzWrites;
       const zone = await lookupTimezone(lat, lng, date, options.timezoneKey);
       if (seq !== locSeq || destroyed) return currentTz(); // superseded by a newer setLocation
       apply(() => {
-        geopos = [lat, lng];
+        geopos = cleanGeopos(lat, lng) ?? geopos;
         if (tzWrites === writes) { tzValue = zone; tzKnown = true; } // else an explicit zone came meanwhile
       });
       return tzWrites === writes ? zone : currentTz();
@@ -148,6 +179,8 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
     },
     destroy() {
       destroyed = true;
+      canvas.width = 0; // release the backing store
+      canvas.height = 0;
       listeners.clear();
       queue.length = 0;
     },

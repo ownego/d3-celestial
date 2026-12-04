@@ -12,6 +12,5 @@ test.html
 /d3-celestial.iml
 /.idea/
 .vscode
-node_modules
 test-results
 playwright-report

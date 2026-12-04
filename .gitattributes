@@ -15,3 +15,6 @@
 *.PDF	 diff=astextplain
 *.rtf	 diff=astextplain
 *.RTF	 diff=astextplain
+
+# Built output: keep LF so the committed bundle is identical on every platform
+dist/* text eol=lf

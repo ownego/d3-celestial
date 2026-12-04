@@ -37,3 +37,19 @@ describe('zenith does not depend on the browser zone', () => {
     expect(z0[0]).toBeCloseTo(z[0], 9);
   });
 });
+
+import { cleanGeopos } from '../../src/astro';
+describe('cleanGeopos and the poles', () => {
+  it('clamps latitude and rejects non-finite values', () => {
+    expect(cleanGeopos(90, 10)).toEqual([89.9999, 10]);
+    expect(cleanGeopos(-95, 10)).toEqual([-89.9999, 10]);
+    expect(cleanGeopos(NaN, 1)).toBeNull();
+    expect(cleanGeopos(1, Infinity)).toBeNull();
+    expect(cleanGeopos('1', 1)).toBeNull();
+  });
+  it('zenith at the pole is finite', () => {
+    const [ra, dec] = zenith(new Date(2026, 0, 9, 20), 0, [90, 0]);
+    expect(Number.isFinite(ra)).toBe(true);
+    expect(Number.isFinite(dec)).toBe(true);
+  });
+});
