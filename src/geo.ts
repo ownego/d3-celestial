@@ -41,3 +41,25 @@ export function isVisible(projection: GeoProjection, coords: [number, number]): 
   const [λ, φ] = projection.rotate();
   return geoDistance([-λ, -φ], coords) <= Math.PI / 2;
 }
+
+/**
+ * The map outline as drawn by the old code: d3 v3 drew the clipped graticule outline (rotation
+ * [0, 0]) as the clip circle's interpolation, one vertex every 6° and straight lines between them
+ * (a 60-gon, about 0.3 px inside the circle midway between vertices at width 500). d3-geo
+ * interpolates every 2° and resamples, which draws a rounder edge; this rebuilds the 60-gon.
+ * Vertices sit at screen angles k·6° from the +x axis around the projection's translate.
+ */
+export function outlinePolygon(projection: GeoProjection): Array<[number, number]> {
+  const rot = projection.rotate();
+  projection.rotate([0, 0, 0]);
+  const [cx, cy] = projection.translate();
+  const edge = projection([90, 0]);
+  projection.rotate(rot);
+  const r = edge ? Math.hypot(edge[0] - cx, edge[1] - cy) : 0;
+  const pts: Array<[number, number]> = [];
+  for (let k = 0; k < 60; k++) {
+    const a = (k * 6 * Math.PI) / 180;
+    pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+  }
+  return pts;
+}

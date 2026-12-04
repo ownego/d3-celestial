@@ -1,7 +1,7 @@
 import { geoGraticule, geoPath, type GeoPermissibleObjects } from 'd3-geo';
 import type { Feature, Point } from 'geojson';
 import type { StarData } from './data';
-import { createProjection, isVisible } from './geo';
+import { createProjection, isVisible, outlinePolygon } from './geo';
 import { bvcolor, gridOrientation, setStyle, setStyleA, setTextStyle } from './style';
 import type { StarMapConfig } from './types';
 
@@ -19,7 +19,6 @@ const MARGIN: [number, number] = [16, 16];
 // next:src/celestial.js:71 (+ :137, equatorial): d3.geo.graticule().minorStep([15, 10])
 const graticule = geoGraticule().stepMinor([15, 10]);
 const graticuleLines = graticule();
-const outline = graticule.outline();
 
 interface GridValue { coordinates: [number, number]; value: string; orientation: string }
 
@@ -108,19 +107,19 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
   // clear() :833
   ctx.clearRect(0, 0, canvasSize[0] + MARGIN[0], canvasSize[1] + MARGIN[1]);
 
-  // drawOutline() :636-653: the outline is drawn with the rotation reset to [0, 0].
+  // drawOutline() :636-653: the outline is drawn with the rotation reset to [0, 0], as the
+  // 60-gon d3 v3 made of it (see outlinePolygon).
+  const edge = outlinePolygon(projection);
   const drawOutline = (stroke: boolean): void => {
-    const rot = projection.rotate();
-    projection.rotate([0, 0]);
     setStyle(ctx, cfg.background);
-    map(outline);
+    edge.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+    ctx.closePath();
     if (stroke) {
       ctx.globalAlpha = 1;
       ctx.stroke();
     } else {
       ctx.fill();
     }
-    projection.rotate(rot);
   };
 
   drawOutline(false);
