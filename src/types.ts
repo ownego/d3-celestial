@@ -51,6 +51,12 @@ export interface StarMap {
    */
   readonly timezone: number;
   /**
+   * IANA zone name (e.g. "America/New_York") from the latest location lookup, or null when none was
+   * returned (sea fallback, no key, error) or an explicit `tz` was given since. While it is set,
+   * `timezone` is recomputed for every `setDate` date (DST and historical rules) with no extra request.
+   */
+  readonly zoneName: string | null;
+  /**
    * URLs of the data files that failed to load in the latest load (their layers are empty); empty
    * when all loaded. Updated after every load, including retries.
    */
@@ -65,9 +71,15 @@ export interface StarMap {
   /**
    * Resolves with the zone in use. A call superseded by a newer setLocation, or whose lookup was
    * overtaken by an explicit zone (setDate/setLocation with tz), does not apply its lookup and
-   * resolves with the current `timezone`.
+   * resolves with the current `timezone`. Without `tz`, the lookup also returns the zone name; from
+   * then on the offset follows the date given to `setDate`. An explicit `tz` turns that off until the next lookup.
    */
   setLocation(lat: number, lng: number, tz?: number): Promise<number>;
+  /**
+   * `date` is the wall-clock time in the location's zone. With a known `zoneName` the zone's offset
+   * for that date is used; an explicit `tz` is used as given and clears `zoneName` (the caller takes
+   * control until the next lookup).
+   */
   setDate(date: Date, tz?: number): void;
   /** Called after each draw that happens after subscribing (not for earlier draws). Returns an unsubscribe function. An error thrown by a listener is rethrown asynchronously and does not affect the map or other listeners. */
   onDraw(cb: (frame: StarMapFrame) => void): () => void;

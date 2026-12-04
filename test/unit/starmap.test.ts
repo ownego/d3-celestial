@@ -270,3 +270,52 @@ describe('createStarMap races', () => {
     expect(d).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('zone-aware timezone', () => {
+  const zoneFetch = (body: object) => {
+    const fc = { type: 'FeatureCollection', features: [] };
+    const f = vi.fn(async (url: string) => ({ ok: true, json: async () => (String(url).includes('timezonedb') ? body : fc) }));
+    vi.stubGlobal('fetch', f);
+    return () => f.mock.calls.filter((c) => String(c[0]).includes('timezonedb')).length;
+  };
+  it('recomputes the offset per date from the zone name, without more requests', async () => {
+    const tzCalls = zoneFetch({ status: 'OK', gmtOffset: -18000, zoneName: 'America/New_York' });
+    const m = createStarMap({ width: 300 }, { dataUrl: '/d/', pixelRatio: 1, timezoneKey: 'k' });
+    await m.ready;
+    m.setDate(new Date(2026, 0, 9, 20, 0));
+    expect(await m.setLocation(40.7, -74)).toBe(-300);
+    expect(m.timezone).toBe(-300);
+    expect(m.zoneName).toBe('America/New_York');
+    expect(tzCalls()).toBe(1);
+    m.setDate(new Date(2026, 6, 4, 21, 0));
+    expect(m.timezone).toBe(-240);
+    expect(tzCalls()).toBe(1);
+    m.setDate(new Date(2026, 6, 4, 21, 0), 60);
+    expect(m.timezone).toBe(60);
+    expect(m.zoneName).toBeNull();
+    m.setDate(new Date(2026, 0, 9, 20, 0));
+    expect(m.timezone).toBe(60);
+    m.destroy();
+  });
+  it('sea fallback has no zone name and keeps longitude/15 across dates', async () => {
+    zoneFetch({ status: 'FAILED' });
+    const m = createStarMap({ width: 300 }, { dataUrl: '/d/', pixelRatio: 1, timezoneKey: 'k' });
+    await m.ready;
+    expect(await m.setLocation(0, -74)).toBe(-300);
+    expect(m.zoneName).toBeNull();
+    m.setDate(new Date(2026, 6, 4, 21, 0));
+    expect(m.timezone).toBe(-300);
+    m.destroy();
+  });
+  it('an explicit tz in setLocation clears the zone name', async () => {
+    zoneFetch({ status: 'OK', gmtOffset: -18000, zoneName: 'America/New_York' });
+    const m = createStarMap({ width: 300 }, { dataUrl: '/d/', pixelRatio: 1, timezoneKey: 'k' });
+    await m.ready;
+    await m.setLocation(40.7, -74);
+    await m.setLocation(10, 20, 420);
+    expect(m.zoneName).toBeNull();
+    m.setDate(new Date(2026, 6, 4, 21, 0));
+    expect(m.timezone).toBe(420);
+    m.destroy();
+  });
+});

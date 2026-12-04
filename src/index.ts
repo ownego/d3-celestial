@@ -3,11 +3,11 @@ import { zenith, cleanGeopos } from './astro';
 import { createProjection } from './geo';
 import { loadData, type StarData } from './data';
 import { draw } from './draw';
-import { lookupTimezone } from './timezone';
+import { lookupTimezone, lookupZone, zoneOffset } from './timezone';
 import type { StarMap, StarMapConfig, StarMapConfigInput, StarMapFrame, StarMapOptions } from './types';
 
 export type * from './types';
-export { lookupTimezone };
+export { lookupTimezone, lookupZone, zoneOffset };
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -42,6 +42,7 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
   // Until a zone is given (explicitly or by a lookup) the browser's offset at `date` is used.
   let tzKnown = false;
   let tzValue = 0;
+  let zoneName: string | null = null; // IANA zone from the last lookup: the offset then follows the date
   let isReady = false;
   let destroyed = false;
   let locSeq = 0; // setLocation call order: only the newest lookup may apply
@@ -130,6 +131,7 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
   return {
     ready,
     get timezone() { return currentTz(); },
+    get zoneName() { return zoneName; },
     get failed() { return failedFiles; },
     setConfig(partial) {
       if ('geopos' in partial) locSeq++; // at call time (not queued): supersedes a pending lookup
@@ -154,23 +156,30 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
       const seq = ++locSeq;
       if (typeof tz === 'number' && Number.isFinite(tz)) {
         tzWrites++;
-        apply(() => { tzValue = tz; tzKnown = true; geopos = cleanGeopos(lat, lng) ?? geopos; });
+        apply(() => { tzValue = tz; tzKnown = true; zoneName = null; geopos = cleanGeopos(lat, lng) ?? geopos; });
         return tz;
       }
       const writes = tzWrites;
-      const zone = await lookupTimezone(lat, lng, date, options.timezoneKey);
+      const found = await lookupZone(lat, lng, date, options.timezoneKey);
       if (seq !== locSeq || destroyed) return currentTz(); // superseded by a newer setLocation
+      // The offset for the date at this moment; when the call is queued before ready, apply() recomputes it for the date then in force.
+      const offsetFor = (): number => (found.zoneName ? zoneOffset(found.zoneName, date) : null) ?? found.offset;
       apply(() => {
         geopos = cleanGeopos(lat, lng) ?? geopos;
-        if (tzWrites === writes) { tzValue = zone; tzKnown = true; } // else an explicit zone came meanwhile
+        if (tzWrites === writes) { // else an explicit zone came meanwhile
+          zoneName = found.zoneName;
+          tzValue = offsetFor();
+          tzKnown = true;
+        }
       });
-      return tzWrites === writes ? zone : currentTz();
+      return tzWrites === writes ? offsetFor() : currentTz();
     },
     setDate(d, tz) {
       if (typeof tz === 'number' && Number.isFinite(tz)) tzWrites++;
       apply(() => {
         date = new Date(d.getTime());
-        if (typeof tz === 'number' && Number.isFinite(tz)) { tzValue = tz; tzKnown = true; }
+        if (typeof tz === 'number' && Number.isFinite(tz)) { tzValue = tz; tzKnown = true; zoneName = null; }
+        else if (zoneName) { const o = zoneOffset(zoneName, date); if (o !== null) tzValue = o; }
       });
     },
     onDraw(cb) {
