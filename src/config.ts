@@ -85,8 +85,8 @@ function normalise(cfg: StarMapConfig): StarMapConfig {
   // applyDefaults :203: empty center -> [0,0,0]; missing elements filled (tuple guarantee)
   cfg.center = fillTuple(cfg.center, DEFAULTS.center) as StarMapConfig['center'];
   if (Array.isArray(cfg.geopos)) cfg.geopos = fillTuple(cfg.geopos, [0, 0]) as [number, number];
-  // applyDefaults :206: empty transform -> "equatorial"
-  if (!cfg.transform) cfg.transform = 'equatorial';
+  // Only the equatorial frame is ported (types.ts), whatever the input says; old applyDefaults :206 defaulted it.
+  cfg.transform = 'equatorial';
   // applyDefaults :254/:255: empty namesType -> "desig"
   if (!cfg.constellations.namesType) cfg.constellations.namesType = 'desig';
   // applyDefaults :238/:239: "latin" -> "la", "iau" -> "name"

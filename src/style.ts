@@ -21,7 +21,7 @@ interface AnyStyle {
 const str = (v: unknown): v is string => typeof v === 'string' && v !== '';
 
 // globalAlpha ignores NaN/undefined and values outside [0, 1]; null became 1 (s.opacity !== null ? ... : 1).
-function setAlpha(ctx: Ctx, v: unknown): void {
+export function setAlpha(ctx: Ctx, v: unknown): void {
   if (v === null) ctx.globalAlpha = 1;
   else if (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1) ctx.globalAlpha = v;
   else if (typeof v === 'string' && v !== '' && Number(v) >= 0 && Number(v) <= 1) ctx.globalAlpha = Number(v);

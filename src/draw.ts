@@ -77,7 +77,7 @@ function starSize(mag: unknown, base: number, exp: number, adapt: number): numbe
 }
 
 /** next:src/celestial.js:795-800 starColor */
-function starColor(bv: unknown, cfg: StarMapConfig): string {
+export function starColor(bv: unknown, cfg: StarMapConfig): string {
   // isNaN(bv) coerces like the old global isNaN: "" and null count as 0.
   if (!cfg.stars.colors || Number.isNaN(Number(bv))) return cfg.stars.style.fill;
   return bvcolor(Number(bv));
@@ -146,7 +146,7 @@ export function draw(ctx: CanvasRenderingContext2D, state: DrawState): void {
     const style = grat[type];
     if (!style) continue;
     setTextStyle(ctx, style);
-    const pos = Array.isArray(style.pos) ? style.pos : [];
+    const pos: unknown[] = Array.isArray(style.pos) ? style.pos : [style.pos]; // get.js:100 wraps a scalar
     for (const g of getGridValues(type, pos, center, cfg.transform)) {
       if (!isVisible(projection, g.coordinates)) continue;
       const pt = projection(g.coordinates);
