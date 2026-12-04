@@ -1,39 +1,24 @@
 {
   "name": "d3-celestial",
-  "version": "0.7.35-alpha2",
-  "description": "A star map with D3.js",
-  "main": "celestial.js",
-  "directories": {
-    "test": "test"
-  },
-  "dependencies": {
-    "d3": "^3.5.17"
-  },
-  "devDependencies": {
-    "jsdom": "^16.5.0",
-    "jshint": "^2.13.5",
-    "shelljs": "^0.8.4",
-    "uglify-js": "^3.17.0"
-  },
-  "scripts": {
-    "build": "node make.js",
-    "test": "node test/celestial-test.js",
-    "jshint": "jshint src/**.js"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/ofrohn/d3-celestial.git"
-  },
-  "keywords": [
-    "cartography",
-    "astronomy",
-    "visualization",
-    "D3"
-  ],
-  "author": "Olaf Frohn",
+  "version": "1.0.0",
+  "description": "Star map drawing for teeinblue: Airy projection, stars, constellations, milky way, graticule on a canvas",
+  "type": "module",
   "license": "BSD-3-Clause",
-  "bugs": {
-    "url": "https://github.com/ofrohn/d3-celestial/issues"
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }, "./data/*": "./data/*" },
+  "files": ["dist", "data"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "parity": "playwright test --workers=1"
   },
-  "homepage": "https://github.com/ofrohn/d3-celestial"
+  "dependencies": { "d3-geo": "^3.1.1", "d3-geo-projection": "^4.0.0" },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0", "@types/d3-geo": "^3.1.0", "jsdom": "^25.0.0",
+    "pngjs": "^7.0.0", "typescript": "^5.8.0", "vite": "^7.0.0", "vitest": "^3.0.0", "vite-plugin-dts": "^4.5.0"
+  }
 }
