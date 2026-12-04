@@ -8,7 +8,67 @@ import { PNG } from 'pngjs';
 export const TOLERANCE = 24;
 export const MAX_BAD_SHARE = 0.002;
 
-export interface CompareResult { width: number; height: number; bad: number; share: number; pass: boolean; diffPaths?: string[] }
+/** `rawBad`: pixels differing by more than TOLERANCE in any channel without the blur (reported, not part of the pass rule). */
+export interface CompareResult { width: number; height: number; bad: number; share: number; rawBad: number; pass: boolean; diffPaths?: string[] }
+
+function rawDiff(a: PNG, b: PNG): number {
+  let n = 0;
+  for (let i = 0; i < a.data.length; i += 4) {
+    for (let c = 0; c < 4; c++) {
+      if (Math.abs((a.data[i + c] as number) - (b.data[i + c] as number)) > TOLERANCE) { n++; break; }
+    }
+  }
+  return n;
+}
+
+/** Unblurred count of pixels differing by more than TOLERANCE in any channel (images of the same size). */
+export function rawBadPixels(urlA: string, urlB: string): number {
+  const a = decode(urlA);
+  const b = decode(urlB);
+  if (a.width !== b.width || a.height !== b.height) throw new Error('rawBadPixels: size differs');
+  return rawDiff(a, b);
+}
+
+export interface Content {
+  /** Share of all pixels that are drawn (alpha > 0) and differ from the background fill by more than TOLERANCE in a channel. */
+  contentShare: number;
+  /**
+   * Point sources: drawn pixels more than TOLERANCE away from the background fill and strictly farther
+   * from it than all 8 neighbours. Stars are such peaks; lines, labels and the milky way rarely are.
+   */
+  peaks: number;
+}
+
+/** What is drawn on top of the sky disc, measured against the background fill colour (#rrggbb). */
+export function content(url: string, background: string): Content {
+  const png = decode(url);
+  const { width: w, height: h, data } = png;
+  const bg = [1, 3, 5].map((i) => parseInt(background.slice(i, i + 2), 16));
+  const dist = new Float32Array(w * h).fill(-1); // -1: transparent
+  let drawn = 0;
+  for (let i = 0; i < w * h; i++) {
+    if ((data[i * 4 + 3] as number) === 0) continue;
+    let worst = 0;
+    for (let c = 0; c < 3; c++) worst = Math.max(worst, Math.abs((data[i * 4 + c] as number) - (bg[c] as number)));
+    dist[i] = worst;
+    if (worst > TOLERANCE) drawn++;
+  }
+  let peaks = 0;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const d = dist[y * w + x] as number;
+      if (d <= TOLERANCE) continue;
+      let peak = true;
+      for (let dy = -1; dy <= 1 && peak; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if ((dx || dy) && (dist[(y + dy) * w + x + dx] as number) >= d) { peak = false; break; }
+        }
+      }
+      if (peak) peaks++;
+    }
+  }
+  return { contentShare: drawn / (w * h), peaks };
+}
 
 function decode(dataUrl: string): PNG {
   return PNG.sync.read(Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64'));
@@ -65,8 +125,9 @@ export function compare(name: string, oldUrl: string, newUrl: string, outDir = '
     }
   }
   const share = bad / (width * height);
+  const rawBad = rawDiff(a, b);
   const pass = share <= MAX_BAD_SHARE;
-  const result: CompareResult = { width, height, bad, share, pass };
+  const result: CompareResult = { width, height, bad, share, rawBad, pass };
   if (!pass || process.env.PARITY_SAVE) {
     mkdirSync(outDir, { recursive: true });
     const paths = ['old', 'new', 'diff'].map((k) => join(outDir, `${name}-${k}.png`));

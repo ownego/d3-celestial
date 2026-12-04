@@ -2,8 +2,10 @@
 // createStarMap, and returns both canvases as PNG data URLs. One old instance per page load:
 // the old build keeps its form and settings in page-global state.
 import { createStarMap, type StarMapConfigInput, type StarMapFrame } from '../../src/index';
+import { loadData } from '../../src/data';
 
 export interface SkyInput { lat: number; lng: number; date: string; tz: number }
+export interface NewResult { url: string; failed: string[] }
 
 interface OldCelestial {
   addCallback(cb: (() => void) | null): void;
@@ -16,7 +18,7 @@ declare global {
   interface Window {
     createCelestialFromConfig(cfg: Record<string, unknown>): OldCelestial;
     renderOld(cfg: Record<string, unknown>, sky: SkyInput): Promise<string>;
-    renderNew(cfg: StarMapConfigInput, sky: SkyInput): Promise<string>;
+    renderNew(cfg: StarMapConfigInput, sky: SkyInput): Promise<NewResult>;
     parityReady: boolean;
   }
 }
@@ -37,6 +39,7 @@ window.renderOld = async (cfg, sky) => {
     disableAnimations: true,
     location: false,
     form: false,
+    // Only suppresses the old build's extra delayed redraw of the same state.
     formFields: { location: false },
   });
   let draws = 0;
@@ -71,7 +74,11 @@ window.renderNew = async (cfg, sky) => {
   if (!f) throw new Error('new module did not draw');
   const url = f.toDataURL();
   map.destroy();
-  return url;
+  // The public API swallows failed files (empty layers). loadData shares the module's per-URL
+  // cache, so this reports the files the instance failed to load without fetching them again.
+  const file = (cfg.stars as { data?: string } | undefined)?.data ?? 'stars.6.json';
+  const { failed } = await loadData('/data/', file);
+  return { url, failed };
 };
 
 window.parityReady = true;
