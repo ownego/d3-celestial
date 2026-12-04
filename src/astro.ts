@@ -51,16 +51,6 @@ export function cleanGeopos(lat: unknown, lng: unknown): [number, number] | null
 }
 
 /**
- * Equatorial [ra, dec] in degrees of the point straight overhead at `geopos` ([lat, lon]).
- *
- * `date` is a wall-clock time read through its local getters (how the storefront builds it
- * from the date picker) and `tzMinutes` is that wall clock's offset east of UTC. The old code
- * (location.js:187) computed `date - (timeZone - localZone) min` with `localZone` the browser's
- * offset; that is the same instant, wall clock as UTC minus `tzMinutes`, but without depending
- * on the browser zone (and without its DST mismatch when the browser's current offset differs
- * from its offset at `date`).
- */
-/**
  * The wall-clock fields of `d` (local getters) read as a UTC timestamp. Unlike `Date.UTC`, years
  * 0-99 are not mapped to 19xx.
  */
@@ -71,6 +61,16 @@ export function wallAsUtc(d: Date): number {
   return t.getTime();
 }
 
+/**
+ * Equatorial [ra, dec] in degrees of the point straight overhead at `geopos` ([lat, lon]).
+ *
+ * `date` is a wall-clock time read through its local getters (how the storefront builds it
+ * from the date picker) and `tzMinutes` is that wall clock's offset east of UTC. The old code
+ * (location.js:187) computed `date - (timeZone - localZone) min` with `localZone` the browser's
+ * offset; that is the same instant, wall clock as UTC minus `tzMinutes`, but without depending
+ * on the browser zone (and without its DST mismatch when the browser's current offset differs
+ * from its offset at `date`).
+ */
 export function zenith(date: Date, tzMinutes: number, geopos: [number, number]): [number, number] {
   const pos = cleanGeopos(geopos[0], geopos[1]) ?? geopos;
   const instant = new Date(wallAsUtc(date) - tzMinutes * 60000);

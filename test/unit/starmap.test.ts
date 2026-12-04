@@ -339,3 +339,30 @@ describe('zone-aware timezone', () => {
     m.destroy();
   });
 });
+
+describe('calls made while a queued star-file change loads', () => {
+  it('a setLocation landing during the second load is not lost', async () => {
+    const fc = { type: 'FeatureCollection', features: [] };
+    const nyBody = { status: 'OK', gmtOffset: -18000, zoneName: 'America/New_York' };
+    let release2!: () => void; const gate2 = new Promise<void>((r) => { release2 = r; });
+    let tzRelease!: () => void; const tzGate = new Promise<void>((r) => { tzRelease = r; });
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => {
+      if (String(u).includes('timezonedb')) { await tzGate; return { ok: true, json: async () => nyBody }; }
+      if (String(u).includes('stars.14')) await gate2;
+      return { ok: true, json: async () => fc };
+    }));
+    const m = createStarMap({ width: 300 }, { dataUrl: '/d/', pixelRatio: 1, timezoneKey: 'k' });
+    m.setDate(new Date(2026, 6, 4, 21, 0));
+    m.setConfig({ stars: { data: 'stars.14.json' } });
+    const p = m.setLocation(40.7, -74);
+    await new Promise((r) => setTimeout(r, 10)); // first load done, queue drained, second load pending
+    tzRelease();
+    await new Promise((r) => setTimeout(r, 10)); // lookup resolved while the second load is pending
+    release2();
+    const v = await p; await m.ready;
+    expect(m.zoneName).toBe('America/New_York');
+    expect(m.timezone).toBe(-240);
+    expect(v).toBe(-240);
+    m.destroy();
+  });
+});

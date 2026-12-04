@@ -121,9 +121,14 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
   const ready = (async () => {
     await reload();
     if (destroyed) return;
-    for (const fn of queue.splice(0)) fn();
-    if (cfg.stars.data !== dataFile) await reload(); // a queued setConfig changed the star file
-    if (destroyed) return;
+    // Apply every call made before ready, in order. A queued setConfig may change the star file; calls
+    // made while that file loads are queued too, so drain again until nothing is left.
+    for (;;) {
+      for (const fn of queue.splice(0)) fn();
+      if (cfg.stars.data !== dataFile) await reload();
+      if (destroyed) return;
+      if (queue.length === 0 && cfg.stars.data === dataFile) break;
+    }
     isReady = true;
     render(); // one redraw after the queued calls
   })();

@@ -41,7 +41,7 @@ describe('zoneOffset', () => {
   it('returns null for an unknown zone', () => {
     expect(zoneOffset('Nowhere/Land', new Date(2026, 0, 1))).toBeNull();
   });
-  it('resolves a gap to the offset after the change and an overlap to the first occurrence', () => {
+  it('resolves a gap to the pre-change offset and an overlap to the first occurrence', () => {
     expect(zoneOffset('America/New_York', wall(2026, 2, 8, 2, 30))).toBe(-300); // gap: pre-change
     expect(zoneOffset('America/New_York', wall(2026, 10, 1, 1, 30))).toBe(-240); // overlap: first (EDT)
     expect(zoneOffset('Europe/Berlin', wall(2026, 2, 29, 2, 30))).toBe(60);
