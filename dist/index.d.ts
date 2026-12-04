@@ -23,6 +23,16 @@ export declare interface LineStyle {
  */
 export declare function lookupTimezone(lat: number, lng: number, date: Date, key?: string, timeoutMs?: number): Promise<number>;
 
+/**
+ * Like `lookupTimezone`, but also returns the IANA zone name timezonedb reports (e.g.
+ * "America/New_York"), or null when there is none (sea fallback, no key, error, timeout). With a
+ * name, `zoneOffset` gives the offset for any other date without another request.
+ */
+export declare function lookupZone(lat: number, lng: number, date: Date, key?: string, timeoutMs?: number): Promise<{
+    offset: number;
+    zoneName: string | null;
+}>;
+
 export declare interface StarMap {
     /** Resolves after the data has loaded and the first draw; never rejects (a failed file leaves its layer empty). */
     readonly ready: Promise<void>;
@@ -31,6 +41,12 @@ export declare interface StarMap {
      * date. A zone from a pending lookup shows here only once the lookup has been applied.
      */
     readonly timezone: number;
+    /**
+     * IANA zone name (e.g. "America/New_York") from the latest location lookup, or null when none was
+     * returned (sea fallback, no key, error) or an explicit `tz` was given since. While it is set,
+     * `timezone` is recomputed for every `setDate` date (DST and historical rules) with no extra request.
+     */
+    readonly zoneName: string | null;
     /**
      * URLs of the data files that failed to load in the latest load (their layers are empty); empty
      * when all loaded. Updated after every load, including retries.
@@ -46,9 +62,15 @@ export declare interface StarMap {
     /**
      * Resolves with the zone in use. A call superseded by a newer setLocation, or whose lookup was
      * overtaken by an explicit zone (setDate/setLocation with tz), does not apply its lookup and
-     * resolves with the current `timezone`.
+     * resolves with the current `timezone`. Without `tz`, the lookup also returns the zone name; from
+     * then on the offset follows the date given to `setDate`. An explicit `tz` turns that off until the next lookup.
      */
     setLocation(lat: number, lng: number, tz?: number): Promise<number>;
+    /**
+     * `date` is the wall-clock time in the location's zone. With a known `zoneName` the zone's offset
+     * for that date is used; an explicit `tz` is used as given and clears `zoneName` (the caller takes
+     * control until the next lookup).
+     */
     setDate(date: Date, tz?: number): void;
     /** Called after each draw that happens after subscribing (not for earlier draws). Returns an unsubscribe function. An error thrown by a listener is rethrown asynchronously and does not affect the map or other listeners. */
     onDraw(cb: (frame: StarMapFrame) => void): () => void;
@@ -142,5 +164,19 @@ export declare interface TextStyle {
     baseline: CanvasTextBaseline;
     opacity?: number;
 }
+
+/**
+ * UTC offset in minutes (east positive) of the IANA zone `zoneName` for the wall-clock time
+ * `wallClock`, read with the local getters (the convention `zenith` uses) and interpreted in that
+ * zone, so DST and historical rules apply. Independent of the browser's own zone. Returns null
+ * for an unknown zone.
+ *
+ * Two passes: the wall clock taken as UTC gives a first offset, which gives an instant whose
+ * offset is returned. A time skipped by a spring-forward gap resolves to the offset in force
+ * after the change (02:30 on the NY change day is 03:30 EDT, -240); an ambiguous time repeated
+ * by a fall-back overlap resolves to the first occurrence, the daylight offset (01:30 on the NY
+ * change day, -240).
+ */
+export declare function zoneOffset(zoneName: string, wallClock: Date): number | null;
 
 export { }
