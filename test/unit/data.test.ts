@@ -61,4 +61,20 @@ describe('loadData', () => {
     expect(d2.stars).toHaveLength(1);
     expect(d2.failed).toEqual(['https://y/d/mw.json']);
   });
+
+  it('skips mw.json when the milky way is not needed', async () => {
+    const fetchMock = vi.fn(async (u: string) => ({ ok: true, status: 200, json: async () => body(u) }));
+    vi.stubGlobal('fetch', fetchMock);
+    const d = await loadData('https://nomw/d/', 'stars.6.json', { mw: false });
+    expect(fetchMock.mock.calls.map((c) => c[0]).sort()).toEqual([
+      'https://nomw/d/constellations.json', 'https://nomw/d/constellations.lines.json', 'https://nomw/d/stars.6.json',
+    ]);
+    expect(d.mw.features).toEqual([]);
+    expect(d.mwBackground.features).toEqual([]);
+    expect(d.failed).toEqual([]);
+    expect(d.stars).toHaveLength(1);
+    const withMw = await loadData('https://nomw/d/', 'stars.6.json', { mw: true });
+    expect(fetchMock).toHaveBeenCalledTimes(4); // only mw.json is new
+    expect(withMw.mwBackground.features).toHaveLength(1);
+  });
 });

@@ -45,15 +45,19 @@ function mwBackground(mw: FeatureCollection): FeatureCollection {
 }
 
 /**
- * Loads the files the old load() used for the drawn layers (celestial.js:156-161): mw.json,
- * constellations.json, constellations.lines.json and the star file. Equatorial data is used as
+ * Loads the files the old load() used for the drawn layers (celestial.js:156-161): mw.json
+ * (only with `mw: true`, the default), constellations.json, constellations.lines.json and the
+ * star file. Equatorial data is used as
  * stored (get.js:10). Like the old Promise.allSettled, it always resolves: a failed file gives an
  * empty layer and is listed in `failed`; the other layers load normally.
  */
-export async function loadData(dataUrl: string, starsFile: string): Promise<StarData> {
+export async function loadData(dataUrl: string, starsFile: string, { mw: withMw = true }: { mw?: boolean } = {}): Promise<StarData> {
   const base = dataUrl.endsWith('/') ? dataUrl : dataUrl + '/';
-  const urls = ['mw.json', 'constellations.json', 'constellations.lines.json', starsFile].map((f) => base + f);
-  const settled = await Promise.allSettled(urls.map(loadJson));
+  // mw.json is the largest default file (~190 KB brotli) and only the milky way layer reads it:
+  // skipped unless asked for, and then the layer is empty without being a failure.
+  const urls = [withMw ? 'mw.json' : null, 'constellations.json', 'constellations.lines.json', starsFile]
+    .map((f) => (f === null ? null : base + f));
+  const settled = await Promise.allSettled(urls.map((u) => (u === null ? Promise.resolve(empty()) : loadJson(u))));
   const failed: string[] = [];
   const [mw, con, conl, st] = settled.map((r, i) => {
     if (r.status === 'fulfilled') return r.value;

@@ -42,6 +42,8 @@ Behaviour:
 
 `stars.6.json`, `stars.14.json`, `constellations.json`, `constellations.lines.json`, `mw.json`.
 
+Each map loads the star file its config names (`stars.data`), `constellations.json` and `constellations.lines.json`. `mw.json` (the largest default file) is loaded only while the milky way is shown (`mw.show`); turning it on later draws at once without it and again once it has loaded, and it then stays loaded. Every file is fetched once per page and URL, shared by all maps.
+
 ## Scripts
 
 - `npm run build` builds `dist/index.js` and `dist/index.d.ts` (`dist/` is committed on release commits)

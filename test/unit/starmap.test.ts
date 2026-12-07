@@ -366,3 +366,118 @@ describe('calls made while a queued star-file change loads', () => {
     m.destroy();
   });
 });
+
+describe('milky way data on demand', () => {
+  const mwFc = { type: 'FeatureCollection', features: [{ type: 'Feature', id: 'ol1', properties: {}, geometry: { type: 'MultiPolygon', coordinates: [[[[0, 0], [10, 0], [10, 10], [0, 0]]]] } }] };
+  function trackFetch() {
+    const urls: string[] = [];
+    let releaseMw: () => void = () => {};
+    let mwGate: Promise<void> | null = null;
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => {
+      urls.push(String(u));
+      if (String(u).endsWith('mw.json')) {
+        if (mwGate) await mwGate;
+        return { ok: true, json: async () => mwFc };
+      }
+      return { ok: true, json: async () => ({ type: 'FeatureCollection', features: [] }) };
+    }));
+    return {
+      urls,
+      mwCount: () => urls.filter((u) => u.endsWith('mw.json')).length,
+      holdMw: () => { mwGate = new Promise((r) => { releaseMw = r; }); },
+      releaseMw: () => releaseMw(),
+    };
+  }
+  // Counts ctx.fill() calls per draw: the milky way adds fills only when its data is there.
+  function countFills() {
+    let fills = 0;
+    HTMLCanvasElement.prototype.getContext = (() => new Proxy({}, { get: (_t, k) => () => { if (k === 'fill') fills++; }, set: () => true })) as any;
+    return () => { const n = fills; fills = 0; return n; };
+  }
+
+  it('does not fetch mw.json when mw.show is false', async () => {
+    const f = trackFetch();
+    const m = createStarMap({ width: 200, mw: { show: false } }, { ...opts, dataUrl: '/mw-off/' });
+    await m.ready;
+    expect(f.mwCount()).toBe(0);
+    expect(f.urls).toHaveLength(3);
+    expect(m.failed).toEqual([]);
+    m.destroy();
+  });
+
+  it('fetches mw.json with the rest when mw.show is on (the default)', async () => {
+    const f = trackFetch();
+    const m = createStarMap({ width: 200 }, { ...opts, dataUrl: '/mw-default/' });
+    await m.ready;
+    expect(f.mwCount()).toBe(1);
+    m.destroy();
+  });
+
+  it('turning the milky way on after ready draws now, then again with the milky way once loaded', async () => {
+    const f = trackFetch();
+    const fills = countFills();
+    const m = createStarMap({ width: 200, mw: { show: false } }, { ...opts, dataUrl: '/mw-on/' });
+    const perDraw: number[] = [];
+    m.onDraw(() => perDraw.push(fills()));
+    await m.ready;
+    f.holdMw();
+    m.setConfig({ mw: { show: true } });
+    expect(perDraw).toHaveLength(2); // drawn at once, without milky way data
+    expect(perDraw[1]).toBe(perDraw[0]);
+    f.releaseMw();
+    await flush(); await flush();
+    expect(f.mwCount()).toBe(1);
+    expect(perDraw).toHaveLength(3); // redrawn with the milky way
+    expect(perDraw[2]!).toBeGreaterThan(perDraw[1]!);
+    // Off and on again: no new request and one draw per call.
+    m.setConfig({ mw: { show: false } });
+    m.setConfig({ mw: { show: true } });
+    await flush();
+    expect(f.mwCount()).toBe(1);
+    expect(perDraw).toHaveLength(5);
+    m.destroy();
+  });
+
+  it('a milky way turned on before ready is loaded before the first draw', async () => {
+    const f = trackFetch();
+    const fills = countFills();
+    const m = createStarMap({ width: 200, mw: { show: false } }, { ...opts, dataUrl: '/mw-queued/' });
+    const perDraw: number[] = [];
+    m.onDraw(() => perDraw.push(fills()));
+    m.setConfig({ mw: { show: true } });
+    await m.ready;
+    expect(f.mwCount()).toBe(1);
+    expect(perDraw).toHaveLength(1);
+    const mOff = createStarMap({ width: 200, mw: { show: false } }, { ...opts, dataUrl: '/mw-queued-off/' });
+    const offDraws: number[] = [];
+    mOff.onDraw(() => offDraws.push(fills()));
+    await mOff.ready;
+    expect(perDraw[0]!).toBeGreaterThan(offDraws[0]!);
+    m.destroy(); mOff.destroy();
+  });
+
+  it('a failed mw.json is reported and retried like the other files', async () => {
+    let mwDown = true;
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => {
+      urls.push(String(u));
+      if (String(u).endsWith('mw.json') && mwDown) return { ok: false, status: 503, json: async () => ({}) };
+      return { ok: true, json: async () => (String(u).endsWith('mw.json') ? mwFc : { type: 'FeatureCollection', features: [] }) };
+    }));
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(1_000_000);
+    const m = createStarMap({ width: 200, mw: { show: false } }, { ...opts, dataUrl: '/mw-fail/' });
+    await m.ready;
+    m.setConfig({ mw: { show: true } });
+    await flush(); await flush();
+    expect(m.failed).toEqual(['/mw-fail/mw.json']);
+    mwDown = false;
+    now.mockReturnValue(1_000_000 + 31_000);
+    m.setConfig({ mw: { style: { opacity: 0.2 } } });
+    await flush(); await flush();
+    expect(m.failed).toEqual([]);
+    expect(urls.filter((u) => u.endsWith('mw.json'))).toHaveLength(2);
+    now.mockRestore();
+    m.destroy();
+  });
+});

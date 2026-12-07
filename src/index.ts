@@ -34,7 +34,10 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
   let cfg: StarMapConfig = buildConfig(input);
   let data: StarData | null = null;
   let dataFile = '';
-  let dataOk = false; // the last load of `dataFile` had no failed file: otherwise the next setConfig retries it
+  // The milky way file is loaded only once the milky way is shown, then kept (turning it off
+  // and on again needs no request).
+  let dataMw = false;
+  let dataOk = false; // the last load had no failed file: otherwise the next setConfig retries it
   let geopos: [number, number] | null = Array.isArray(configInput.geopos) ? cleanGeopos(configInput.geopos[0], configInput.geopos[1]) : null;
   let failedFiles: string[] = [];
   let lastReload = 0;
@@ -85,24 +88,29 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
     }
   }
 
+  // The current config needs a file the last load did not ask for.
+  const needsData = (): boolean => cfg.stars.data !== dataFile || (cfg.mw.show && !dataMw);
+
   // Never rejects: when loading throws, the layers stay as they were (empty on the first load).
   // Resolves true when the loaded data differs from what was drawn: a different star file, or a
   // file that was failing and now loaded.
   async function reload(): Promise<boolean> {
     const file = cfg.stars.data;
-    const fileChanged = file !== dataFile;
+    const withMw = cfg.mw.show || dataMw;
+    const fileChanged = file !== dataFile || withMw !== dataMw;
     const before = failedFiles;
     dataFile = file;
+    dataMw = withMw;
     lastReload = Date.now();
     try {
-      const loaded = await loadData(options.dataUrl, file);
-      if (dataFile !== file) return false; // a newer reload wins
+      const loaded = await loadData(options.dataUrl, file, { mw: withMw });
+      if (dataFile !== file || dataMw !== withMw) return false; // a newer reload wins
       data = loaded;
       dataOk = loaded.failed.length === 0;
       failedFiles = [...loaded.failed];
       return fileChanged || before.some((u) => !loaded.failed.includes(u));
     } catch {
-      if (dataFile === file) dataOk = false;
+      if (dataFile === file && dataMw === withMw) dataOk = false;
       const base = options.dataUrl.endsWith('/') ? options.dataUrl : options.dataUrl + '/';
       data ??= { stars: [], constellations: [], lines: [], mw: { type: 'FeatureCollection', features: [] }, mwBackground: { type: 'FeatureCollection', features: [] }, failed: [base + file] };
       failedFiles = [...data.failed];
@@ -125,9 +133,9 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
     // made while that file loads are queued too, so drain again until nothing is left.
     for (;;) {
       for (const fn of queue.splice(0)) fn();
-      if (cfg.stars.data !== dataFile) await reload();
+      if (needsData()) await reload();
       if (destroyed) return;
-      if (queue.length === 0 && cfg.stars.data === dataFile) break;
+      if (queue.length === 0 && !needsData()) break;
     }
     isReady = true;
     render(); // one redraw after the queued calls
@@ -147,8 +155,9 @@ export function createStarMap(configInput: StarMapConfigInput, options: StarMapO
           if (partial.geopos === null || partial.geopos === undefined) geopos = null;
           else if (Array.isArray(partial.geopos)) geopos = cleanGeopos(partial.geopos[0], partial.geopos[1]) ?? geopos;
         }
-        if (isReady && cfg.stars.data !== dataFile) {
-          // The file changed: draw now with the old data, and again once the new file is loaded.
+        if (isReady && needsData()) {
+          // A new file is needed (another star file, or the milky way turned on): draw now with the
+          // current data, and again once the new file is loaded.
           void reload().then((changed) => { if (changed) render(); });
         } else if (isReady && !dataOk && Date.now() - lastReload >= RETRY_MS) {
           // Failed files: draw now with the current data; redraw only if the retry loaded something.
