@@ -1,6 +1,6 @@
 {
   "name": "d3-celestial",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Star map drawing for teeinblue: Airy projection, stars, constellations, milky way, graticule on a canvas",
   "type": "module",
   "license": "BSD-3-Clause",
